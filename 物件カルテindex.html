@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>物件カルテ デモ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone-width column (max 480px) centred on larger screens; sticky header, scrolling body, fixed bottom nav */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#EDF0F4; --line:#E1E6EC; --fg:#18212D; --muted:#566273;
+  --accent:#1F5FAE; --accent-ink:#FFFFFF; --accent-soft:#E6EFFA; --accent-strong:#174A88;
+  --ok:#1F7A4D; --ok-soft:#E5F4EC; --warn:#A04A0C; --warn-soft:#FDEFE3; --bad:#B42318; --bad-soft:#FCE9E7;
+  --long:#5B3FB0; --long-soft:#EEE9FB; --spot:#0B6A8F; --spot-soft:#E2F2F9; --teal:#0F766E; --teal-soft:#E3F5F2;
+  --shadow:0 6px 20px rgba(24,33,45,.10);
+  --font:'Noto Sans JP',system-ui,-apple-system,'Hiragino Sans','Yu Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F141B; --surface:#18202A; --sunk:#202A36; --line:#2B3644; --fg:#E7ECF2; --muted:#9AA6B5;
+  --accent:#6FA4E8; --accent-ink:#0B1420; --accent-soft:#1C2D44; --accent-strong:#9CC2F2;
+  --ok:#5CC48F; --ok-soft:#163226; --warn:#F0A060; --warn-soft:#3A2614; --bad:#F08A80; --bad-soft:#3A1A17;
+  --long:#B3A0F2; --long-soft:#2A2340; --spot:#6CC6EA; --spot-soft:#14303C; --teal:#5FD0C2; --teal-soft:#123230;
+  --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F141B; --surface:#18202A; --sunk:#202A36; --line:#2B3644; --fg:#E7ECF2; --muted:#9AA6B5;
+  --accent:#6FA4E8; --accent-ink:#0B1420; --accent-soft:#1C2D44; --accent-strong:#9CC2F2;
+  --ok:#5CC48F; --ok-soft:#163226; --warn:#F0A060; --warn-soft:#3A2614; --bad:#F08A80; --bad-soft:#3A1A17;
+  --long:#B3A0F2; --long-soft:#2A2340; --spot:#6CC6EA; --spot-soft:#14303C; --teal:#5FD0C2; --teal-soft:#123230;
+  --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+*{box-sizing:border-box}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.rolebar{display:flex;align-items:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--sunk);font-size:12px;color:var(--muted);flex-wrap:wrap}
+.rolebar .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px}
+.rolebar .seg button{border:0;background:transparent;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted);min-height:30px}
+.rolebar .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.sync.busy .dot{background:var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion: reduce){.sync.busy .dot{animation:none}}
+.head{display:flex;align-items:center;gap:4px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px));min-height:60px}
+.head h1{font-size:18px;margin:0;font-weight:700;line-height:1.3;text-wrap:balance}
+.head .sub{font-size:11px;color:var(--muted)}
+.head .titles{flex:1;min-width:0;display:flex;flex-direction:column}
+.brand{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.iconbtn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--fg);flex:none}
+.iconbtn:hover{background:var(--sunk)}
+.tabs{display:flex;gap:2px;overflow-x:auto;padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));scrollbar-width:none}
+.tabs button{border:0;background:transparent;padding:10px 12px;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected="true"]{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
+.tabs.two{display:grid;grid-template-columns:1fr 1fr}
+main{padding:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h2{font-size:15px;margin:0;font-weight:700}
+.card h3{font-size:13px;margin:0;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;min-width:0}
+.row + .row{border-top:1px solid var(--line)}
+.row .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.row .t{font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.row .s{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+button.row,a.row{width:100%;border:0;background:transparent;text-align:left;padding:0;color:inherit;text-decoration:none}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.xs{font-size:11px}
+.label{font-size:12.5px;color:var(--muted);font-weight:500;padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.c-ok{background:var(--ok-soft);color:var(--ok)} .c-warn{background:var(--warn-soft);color:var(--warn)} .c-bad{background:var(--bad-soft);color:var(--bad)}
+.c-acc{background:var(--accent-soft);color:var(--accent-strong)} .c-long{background:var(--long-soft);color:var(--long)} .c-spot{background:var(--spot-soft);color:var(--spot)}
+.c-teal{background:var(--teal-soft);color:var(--teal)} .c-gray{background:var(--sunk);color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:12.5px;min-height:36px}
+.pill[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
+.btn{border:0;border-radius:14px;min-height:50px;padding:0 18px;font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:var(--surface);color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.sm{min-height:40px;font-size:13px;border-radius:10px;padding:0 12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:11px;font-weight:700}
+.thumb{width:40px;height:52px;border-radius:5px;flex:none;object-fit:cover;background:var(--sunk);border:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.unit{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;text-align:left;min-height:68px;color:inherit}
+.unit.vacant{background:transparent;border-style:dashed}
+.unit .no{font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.dots{display:flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;display:block}
+.prop{display:flex;gap:14px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;width:100%;color:inherit}
+.prop .pic{width:68px;height:68px;border-radius:12px;display:grid;place-items:center;flex:none}
+.kv{display:flex;flex-direction:column;gap:1px;font-size:12px}.kv span:first-child{color:var(--muted)}.kv span:last-child{font-weight:500}
+.stages{display:grid;gap:4px}
+.stages div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}
+.stages div i{display:block;height:6px;width:100%;border-radius:3px;background:var(--line)}
+.stages div.done{color:var(--accent);font-weight:700}.stages div.done i{background:var(--accent)}
+.stages div.now{color:var(--warn);font-weight:700}.stages div.now i{background:var(--warn)}
+.photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.photos img,.photos button{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--sunk);padding:0;max-width:100%}
+.timeline{display:flex;flex-direction:column}
+.tl{display:flex;gap:12px}
+.tl .rail{width:14px;display:flex;flex-direction:column;align-items:center;flex:none}
+.tl .rail b{width:12px;height:12px;border-radius:50%;margin-top:18px;background:var(--muted)}
+.tl .rail span{flex:1;width:2px;background:var(--line)}
+.tl .card{flex:1;margin-bottom:10px}
+.tree{font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+.tree div{display:flex;align-items:center;gap:6px;min-height:24px;overflow-wrap:anywhere}
+.tree .hl{background:var(--accent-soft);border-radius:6px}
+.fold{width:15px;height:15px;flex:none}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));z-index:25}
+.nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);min-height:52px;justify-content:center}
+.nav button[aria-current="page"]{color:var(--accent);font-weight:700}
+.nav .fab{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;margin:-22px auto 0;box-shadow:var(--shadow)}
+.nav button[disabled]{opacity:.35}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,15,22,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 0}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700}
+.field input,.field select{font-weight:400;font-size:15px;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface)}
+.src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.src label{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;cursor:pointer;text-align:center;padding:4px}
+.src label:hover{border-color:var(--accent)}
+.src input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pv{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.pv figure{margin:0;flex:none;width:92px;display:flex;flex-direction:column;gap:4px;position:relative}
+.pv img{width:92px;height:120px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff}
+.pv figcaption{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--sunk);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.viewer img{max-height:72vh;max-width:100%;border-radius:6px;background:#fff}
+.viewer .cap{color:#fff;font-size:13px;text-align:center}
+.lock{display:flex;align-items:center;gap:8px;background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:12px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-size:13px}
+.toggle input{width:22px;height:22px;flex:none}
+.notice{font-size:12px;background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px}
+.demo-note{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 8px}
+.perm{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:6px 4px;font-size:11.5px;align-items:center}
+.perm b{text-align:center}.perm span:not(:first-child){text-align:center}
+</style>
+</head>
+<body>
+
+<div class="app" id="app"></div>
+<div id="layer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+(function(){
+"use strict";
+const TODAY = new Date('2026-12-02T09:00:00');
+const $app = document.getElementById('app');
+const $layer = document.getElementById('layer');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uid = 100; const nid = p => p + (++uid);
+const fmt = d => { const x = new Date(d); return `${x.getFullYear()}/${String(x.getMonth()+1).padStart(2,'0')}/${String(x.getDate()).padStart(2,'0')}`; };
+const ymd = d => fmt(d).replace(/\//g,'');
+const daysTo = d => Math.round((new Date(d) - TODAY) / 864e5);
+const yen = n => n.toLocaleString('ja-JP') + '円';
+
+/* ---------- generated sample images (no real documents) ---------- */
+function canvasURL(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c.toDataURL('image/jpeg', .82); }
+const thumbCache = {};
+function docThumb(title){
+  if (thumbCache[title]) return thumbCache[title];
+  return thumbCache[title] = canvasURL(300, 400, (g, w, h) => {
+    g.fillStyle = '#fff'; g.fillRect(0,0,w,h);
+    g.fillStyle = '#1b2430'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText(title, w/2, 56);
+    g.fillStyle = '#c9d2dd'; for (let i = 0; i < 14; i++){ g.fillRect(30, 90 + i*20, (i % 4 === 3 ? 150 : 240), 7); }
+    g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.arc(240, 360, 18, 0, Math.PI*2); g.stroke();
+    g.fillStyle = '#8792a2'; g.font = '13px sans-serif'; g.fillText('サンプル（架空）', w/2, 388);
+  });
+}
+function idThumb(label){
+  const k = 'id:' + label; if (thumbCache[k]) return thumbCache[k];
+  return thumbCache[k] = canvasURL(320, 200, (g, w, h) => {
+    g.fillStyle = '#dfe6ee'; g.fillRect(0,0,w,h); g.fillStyle = '#b8c3d0'; g.fillRect(20, 40, 80, 100);
+    g.fillStyle = '#9aa6b5'; for (let i = 0; i < 5; i++) g.fillRect(120, 46 + i*20, 160 - i*12, 8);
+    g.fillStyle = '#566273'; g.font = 'bold 15px sans-serif'; g.fillText(label, 20, 26); g.font = '12px sans-serif'; g.fillText('サンプル画像（架空）', 120, 170);
+  });
+}
+function sitePhoto(label, hue){
+  return canvasURL(400, 400, (g, w, h) => {
+    const gr = g.createLinearGradient(0,0,0,h); gr.addColorStop(0, `hsl(${hue},25%,72%)`); gr.addColorStop(1, `hsl(${hue},20%,48%)`);
+    g.fillStyle = gr; g.fillRect(0,0,w,h);
+    g.fillStyle = `hsla(${hue},15%,30%,.5)`; for (let i = 0; i < 6; i++) g.fillRect(i*70 + 10, 120 + (i%2)*30, 50, 280);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, h-56, w, 56); g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText(label, 16, h-22);
+  });
+}
+
+/* ---------- sample data (all names fictional) ---------- */
+const REQUIRED = ['賃貸借契約書','重要事項説明書','保証会社契約書'];
+const DOC_TYPES = ['賃貸借契約書','重要事項説明書','更新・覚書','駐車場使用契約書','保証会社契約書','その他'];
+const ID_ROLES = ['契約者','入居者','連帯保証人'];
+const COMMON_PARTS = ['外壁・屋上防水','エレベーター','消防設備','給排水・受水槽','電気・照明','駐車場・外構・植栽'];
+const LONG_STAGES = ['構想','検討','見積','発注','施工','完了'];
+const SPOT_STAGES = ['依頼','施工','完了'];
+const PHASES = [['before','着工前'],['during','施工中'],['after','完了']];
+
+function sampleDoc(type, date, pages){ return {id:nid('d'), type, date, kind:'pdf', pages:pages||2, thumb:null, name:`${ymd(date)}_${type}`}; }
+function sampleId(role, name, doc){ return {id:nid('i'), role, name, doc, imgs:[{label:doc+'（表）'}, ...(doc==='運転免許証'?[{label:doc+'（裏）'}]:[])]}; }
+
+const SURN = ['佐藤','鈴木','高橋','田辺','伊藤','渡部','中村','小林','加藤','吉川','山口','松本','井上','木下','林','清水','森田','池田'];
+function mkRoom(no, kind, i, opts){
+  opts = opts || {};
+  const room = {id:nid('r'), no, kind, layout: kind==='住居' ? (i%3===0?'1LDK':'1K') : '店舗', area: kind==='住居' ? (i%3===0?42.5:25.8) : 68.2, tenancies:[], equip:[], vacant:!!opts.vacant};
+  if (!opts.vacant){
+    const name = opts.name || (SURN[i % SURN.length] + ' ' + ['一郎','花子','健太','由美','翔','美咲'][i%6]);
+    const start = opts.start || `20${21 + (i%4)}-${String(1 + (i*5)%12).padStart(2,'0')}-01`;
+    const s = new Date(start); const end = new Date(s); end.setFullYear(s.getFullYear()+2); end.setDate(end.getDate()-1);
+    const docs = [sampleDoc('賃貸借契約書', start, 12), sampleDoc('重要事項説明書', start, 8), sampleDoc('保証会社契約書', start, 3)];
+    room.tenancies.push({id:nid('t'), name, start, end: opts.end || end.toISOString().slice(0,10), current:true, rent: kind==='住居' ? (i%3===0?98000:68000) : 180000, guarantor:'架空保証 株式会社', docs,
+      ids:[sampleId('契約者', name, '運転免許証')]});
+  }
+  return room;
+}
+
+const props = [];
+(function seed(){
+  const p1 = {id:'p1', name:'メゾン青葉台', addr:'東京都架空区青葉台1-2-3', spec:'RC造 8階建 ・ 2008年築', mode:'team', hue:212, rooms:[]};
+  let i = 0;
+  for (const f of [4,3,2]) for (const n of [1,2,3]){
+    const no = `${f}0${n}`; i++;
+    if (no === '403') p1.rooms.push(mkRoom(no, '住居', i, {vacant:true}));
+    else if (no === '301'){
+      const r = mkRoom(no, '住居', 0, {name:'山田 太郎', start:'2025-02-01', end:'2027-01-31'});
+      const t = r.tenancies[0];
+      t.docs.push(sampleDoc('駐車場使用契約書','2025-01-20',2));
+      t.ids = [sampleId('契約者','山田 太郎','運転免許証'), sampleId('入居者','山田 花子','健康保険証（記号番号マスク）'), {id:nid('i'), role:'連帯保証人', name:'山田 一郎', doc:'', imgs:[]}];
+      t.parking = 'No.7';
+      r.tenancies.push({id:nid('t'), name:'村上 修', start:'2020-02-29', end:'2024-12-15', current:false, rent:92000, guarantor:'架空保証 株式会社', docs:[sampleDoc('賃貸借契約書','2020-02-20',12), sampleDoc('更新・覚書','2022-02-10',2)], ids:[sampleId('契約者','村上 修','運転免許証')], ended:'2024.12解約'});
+      r.equip = [['給湯器','2016年交換 ・ 10年経過'],['エアコン（LDK）','2019年設置'],['床','2016年 洋室化'],['クロス','2024年 全面張替']];
+      p1.rooms.push(r);
+    }
+    else if (no === '303') p1.rooms.push(mkRoom(no, '住居', i, {start:'2025-01-16', end:'2027-01-15'}));
+    else p1.rooms.push(mkRoom(no, '住居', i));
+  }
+  p1.rooms.push(mkRoom('101', '事務所・店舗', 3, {name:'株式会社 サンプル珈琲', start:'2023-04-01', end:'2028-03-31'}));
+  const p2 = {id:'p2', name:'グランシエル桜町', addr:'東京都架空市桜町4-5', spec:'RC造 5階建 ・ 2015年築', mode:'team', hue:150, rooms:[]};
+  ['201','202','301','302'].forEach((no, k) => p2.rooms.push(mkRoom(no, '住居', k+7)));
+  const p3 = {id:'p3', name:'コーポ緑ヶ丘', addr:'神奈川県架空市緑ヶ丘7-8', spec:'木造 2階建 ・ 1999年築', mode:'personal', hue:30, rooms:[]};
+  ['101','102','201','202'].forEach((no, k) => p3.rooms.push(mkRoom(no, '住居', k+11, {vacant: no==='202'})));
+  props.push(p1, p2, p3);
+})();
+
+const room301 = props[0].rooms.find(r => r.no === '301');
+const works = [
+  {id:'W-2026-014', propId:'p1', target:{type:'common', part:'外壁・屋上防水'}, kind:'long', title:'第2回 大規模修繕工事', stage:2, vendor:'架空建装', cost:38500000, date:'2026-08-02',
+    photos:{before:[], during:[], after:[]}, quotes:[['架空建装 株式会社',38500000],['サンプル工業 株式会社',41200000]],
+    log:[['2026-11-20','2社から見積受領。オーナー様へ比較表を送付'],['2026-10-15','定例会で実施時期を2027年春に決定'],['2026-08-02','劣化診断を実施（写真報告アプリから12枚）']]},
+  {id:'W-2026-021', propId:'p1', target:{type:'room', roomId: room301.id}, kind:'long', title:'退去時リノベーション（水回り一式）', stage:1, vendor:'', cost:0, date:'2026-11-05', photos:{before:[],during:[],after:[]}, quotes:[], log:[['2026-11-05','2027年1月の更新判断に合わせて検討開始']]},
+  {id:'W-2026-018', propId:'p1', target:{type:'room', roomId: room301.id}, kind:'spot', title:'洗濯水栓調整', stage:2, vendor:'架空設備', cost:12100, date:'2026-04-20', photos:{before:[],during:[],after:[]}, quotes:[], log:[['2026-04-20','完了報告を受領']]},
+  {id:'W-2026-009', propId:'p1', target:{type:'room', roomId: room301.id}, kind:'spot', title:'室内清掃', stage:2, vendor:'架空クリーン', cost:33000, date:'2026-03-17', photos:{before:[],during:[],after:[]}, quotes:[], log:[]},
+  {id:'W-2026-030', propId:'p1', target:{type:'common', part:'給排水・受水槽'}, kind:'spot', title:'排水管高圧洗浄', stage:1, vendor:'架空建装', cost:165000, date:'2026-11-28', photos:{before:[],during:[],after:[]}, quotes:[], log:[['2026-11-28','発注済み。12/10施工予定']]},
+  {id:'W-2026-025', propId:'p1', target:{type:'common', part:'エレベーター'}, kind:'long', title:'エレベーター リニューアル検討', stage:0, vendor:'', cost:0, date:'2026-09-01', photos:{before:[],during:[],after:[]}, quotes:[], log:[['2026-09-01','保守会社から2030年目安の提案']]},
+  {id:'W-2024-040', propId:'p1', target:{type:'room', roomId: room301.id}, kind:'spot', title:'退去後原状回復（クロス全面）', stage:2, vendor:'架空内装', cost:186000, date:'2024-12-10', photos:{before:[],during:[],after:[]}, quotes:[], log:[]},
+];
+/* pre-filled photo sets for the demo */
+function seedPhotos(){
+  const w = works[0]; for (let k = 0; k < 4; k++) w.photos.before.push({id:nid('ph'), src:sitePhoto('着工前 外壁 '+(k+1), 210 + k*8), from:'写真報告アプリ'});
+  const s = works[2]; ['before','after'].forEach((ph, k) => s.photos[ph].push({id:nid('ph'), src:sitePhoto((k?'完了':'着工前')+' 洗濯水栓', 190), from:'写真報告アプリ'}));
+}
+
+const members = [
+  {id:'m1', name:'田中 誠（あなた）', role:'admin', scope:'全物件', you:true},
+  {id:'m2', name:'木村 直子', role:'admin', scope:'全物件'},
+  {id:'m3', name:'森 健一 様（オーナー）', role:'viewer', scope:'メゾン青葉台のみ'},
+  {id:'m4', name:'青木 税理士事務所', role:'viewer', scope:'出納関係のみ'},
+  {id:'m5', name:'架空建装 株式会社', role:'vendor', scope:'担当工事のみ（2件）'},
+];
+const syncLog = [];
+const ROLE_LABEL = {admin:'管理者', viewer:'閲覧のみ', vendor:'業者'};
+
+/* ---------- state ---------- */
+const S = {role:'admin', view:'home', propId:null, roomId:null, workId:null, ptab:'units', unitKind:'住居', rtab:'tenant', wfilter:'all', confirmRemove:null, inviteOpen:false};
+const hist = [];
+function go(patch, push = true){ if (push) hist.push({...S}); Object.assign(S, patch); render(); window.scrollTo(0,0); }
+function back(){ const p = hist.pop(); if (p){ Object.assign(S, p, {role:S.role}); render(); window.scrollTo(0,0); } }
+
+const prop = () => props.find(p => p.id === S.propId);
+const room = () => { for (const p of props){ const r = p.rooms.find(r => r.id === S.roomId); if (r) return r; } };
+const propOfRoom = rid => props.find(p => p.rooms.some(r => r.id === rid));
+const work = () => works.find(w => w.id === S.workId);
+const canEdit = () => S.role === 'admin';
+const vendorWorks = () => works.filter(w => w.vendor === '架空建装');
+
+/* ---------- small helpers ---------- */
+const I = {
+  back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--muted);flex:none"><path d="M9 6l6 6-6 6"/></svg>',
+  cam:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  img:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>',
+  pdf:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>',
+  home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v10H3z"/></svg>',
+  tool:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+  drive:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>',
+  users:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.8 4 6"/></svg>',
+  plus:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  lock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  check:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="登録済み" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>',
+  link:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+};
+const fold = (c='#E8B931') => `<svg class="fold" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="M3 6h6l2 2h10v11H3z"/></svg>`;
+const kindChip = w => w.kind === 'long' ? '<span class="chip c-long">中長期</span>' : '<span class="chip c-spot">スポット</span>';
+const stageName = w => (w.kind === 'long' ? LONG_STAGES : SPOT_STAGES)[w.stage];
+const isDone = w => w.stage === (w.kind === 'long' ? LONG_STAGES : SPOT_STAGES).length - 1;
+const stageChip = w => isDone(w) ? '<span class="chip c-ok">完了</span>' : `<span class="chip c-warn">${esc(stageName(w))}</span>`;
+const targetLabel = w => w.target.type === 'common' ? `共用部 ・ ${w.target.part}` : `専有部 ・ ${(props.flatMap(p=>p.rooms).find(r=>r.id===w.target.roomId)||{}).no}号室`;
+const photoCount = w => w.photos.before.length + w.photos.during.length + w.photos.after.length;
+
+function roomFlags(r){
+  const t = r.tenancies.find(t => t.current); if (!t) return {};
+  const d = daysTo(t.end);
+  const missingDoc = REQUIRED.some(x => !t.docs.some(dd => dd.type === x));
+  const missingId = t.ids.some(i => !i.imgs.length);
+  return {renew: d <= 90 && d >= 0 ? d : null, missing: missingDoc || missingId, missingId, tenant: t};
+}
+
+/* ---------- rendering ---------- */
+function header(opts){
+  const busy = syncLog.some(s => s.status === 'syncing');
+  return `<div class="top">
+    <div class="rolebar"><span>表示ロール</span><div class="seg" role="group" aria-label="表示ロールの切り替え">
+      ${['admin','viewer','vendor'].map(r => `<button data-act="role" data-v="${r}" aria-pressed="${S.role===r}">${ROLE_LABEL[r]}</button>`).join('')}
+    </div><span class="sync ${busy?'busy':''}" role="status"><i class="dot"></i>${busy ? 'ドライブに同期中…' : 'ドライブ同期済み'}</span></div>
+    <div class="head">${opts.back ? `<button class="iconbtn" data-act="back" aria-label="戻る">${I.back}</button>` : '<span style="width:8px"></span>'}
+      <div class="titles">${opts.kicker ? `<span class="${opts.brand?'brand':'sub'}">${esc(opts.kicker)}</span>` : ''}<h1>${esc(opts.title)}</h1>${opts.sub ? `<span class="sub">${esc(opts.sub)}</span>` : ''}</div>${opts.right||''}</div>
+    ${opts.tabs||''}</div>`;
+}
+function nav(){
+  const cur = S.view;
+  const isProp = ['home','property','room','newprop'].includes(cur);
+  const vendor = S.role === 'vendor';
+  return `<nav class="nav" aria-label="メインメニュー">
+    <button data-act="nav" data-v="home" ${isProp?'aria-current="page"':''}>${I.home}${vendor?'担当工事':'物件'}</button>
+    <button data-act="nav" data-v="works" ${cur==='works'||cur==='work'?'aria-current="page"':''}>${I.tool}工事</button>
+    <button data-act="fab" aria-label="書類・写真を追加" ${S.role==='viewer'?'disabled':''}><span class="fab">${I.plus}</span></button>
+    <button data-act="nav" data-v="drive" ${cur==='drive'?'aria-current="page"':''} ${vendor?'disabled':''}>${I.drive}ドライブ</button>
+    <button data-act="nav" data-v="members" ${cur==='members'?'aria-current="page"':''} ${vendor?'disabled':''}>${I.users}メンバー</button>
+  </nav>`;
+}
+
+function vHome(){
+  if (S.role === 'vendor') return header({title:'担当工事', kicker:'物件カルテ ・ 架空建装 株式会社', brand:true}) + `<main>
+    <div class="notice">業者ロールでは、担当になっている工事だけが表示されます。入居者情報・契約書類・他の工事は見えません。</div>
+    ${vendorWorks().map(workCard).join('')}
+    <p class="demo-note">工事を開いて「写真を報告」から写真をアップロードできます。</p></main>`;
+  const alerts = [];
+  props.forEach(p => p.rooms.forEach(r => { const f = roomFlags(r); if (f.renew != null) alerts.push({ico:'更', cls:'c-warn', t:`契約更新まで${f.renew}日`, s:`${p.name} ${r.no}号室 ${f.tenant.name}`, act:`data-act="open-room" data-id="${r.id}"`});
+    if (f.missingId && canEdit()) alerts.push({ico:'身', cls:'c-bad', t:'本人確認書類が未登録', s:`${p.name} ${r.no}号室`, act:`data-act="open-room" data-id="${r.id}"`}); }));
+  works.filter(w => w.kind === 'long' && w.stage === 2).forEach(w => alerts.push({ico:'工', cls:'c-long', t:'見積の承認待ち', s:`${w.title}`, act:`data-act="open-work" data-id="${w.id}"`}));
+  return header({title:'物件一覧', kicker:'物件カルテ', brand:true}) + `<main>
+    <section class="card" aria-label="要対応"><div class="between"><h2>要対応</h2><span class="chip c-bad">${alerts.length}件</span></div>
+      ${alerts.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('') || '<p class="empty">対応が必要なものはありません</p>'}
+    </section>
+    <div class="between"><span class="label">管理物件 ${props.length}棟</span>${canEdit()?'<button class="btn sm ghost" data-act="nav" data-v="newprop">＋ 物件を追加</button>':''}</div>
+    ${props.map(p => { const occ = p.rooms.filter(r=>!r.vacant).length; const n = p.rooms.reduce((a,r)=>a+(roomFlags(r).renew!=null||roomFlags(r).missing?1:0),0);
+      return `<button class="prop" data-act="open-prop" data-id="${p.id}"><span class="pic" style="background:hsl(${p.hue} 40% 88%);color:hsl(${p.hue} 50% 32%)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/></svg></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font-size:16px;font-weight:700">${esc(p.name)}</span><span class="xs muted">${esc(p.addr)} ・ ${p.rooms.length}区画</span>
+        <span class="chips">${p.mode==='team'?'<span class="chip c-acc">チーム</span>':'<span class="chip c-gray">個人</span>'}<span class="chip c-ok">入居率 ${Math.round(occ/p.rooms.length*100)}%</span>${n?`<span class="chip c-warn">要確認 ${n}</span>`:''}</span></span></button>`; }).join('')}
+    <p class="demo-note">デモ用の架空データです。追加した写真やPDFはこの画面を閉じると消えます。</p>
+  </main>`;
+}
+
+function vProperty(){
+  const p = prop();
+  const tabs = `<div class="tabs" role="tablist">${[['units','専有部（部屋）'],['common','共用部'],['works','工事一覧']].map(([k,l]) => `<button role="tab" data-act="ptab" data-v="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (S.ptab === 'units'){
+    const kinds = [...new Set(p.rooms.map(r => r.kind))];
+    if (!kinds.includes(S.unitKind)) S.unitKind = kinds[0];
+    const list = p.rooms.filter(r => r.kind === S.unitKind);
+    const floors = [...new Set(list.map(r => r.no.slice(0, r.no.length-2)))].sort((a,b)=>b-a);
+    body = `<div class="chips">${kinds.map(k => `<button class="pill" data-act="ukind" data-v="${esc(k)}" aria-pressed="${S.unitKind===k}">${esc(k)} ${p.rooms.filter(r=>r.kind===k).length}</button>`).join('')}</div>
+      <div class="chips xs muted" style="gap:12px"><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--ok);display:block"></i>入居中</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--warn);display:block"></i>更新90日以内</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--bad);display:block"></i>書類不足</span></div>
+      ${floors.map(f => `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">${f}階</span><div class="grid3">${list.filter(r=>r.no.slice(0,r.no.length-2)===f).map(r => { const fl = roomFlags(r);
+        return r.vacant ? `<button class="unit vacant" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}</span><span class="xs muted">空室</span></button>`
+        : `<button class="unit" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}<span class="dots">${fl.renew!=null?'<i style="background:var(--warn)"></i>':''}${fl.missing&&canEdit()?'<i style="background:var(--bad)"></i>':''}${fl.renew==null&&!(fl.missing&&canEdit())?'<i style="background:var(--ok)"></i>':''}</span></span><span class="xs muted">${esc(fl.tenant.name.split(' ')[0])} 様</span>${fl.renew!=null?`<span class="xs" style="color:var(--warn);font-weight:700">更新まで${fl.renew}日</span>`:''}</button>`; }).join('')}</div></div>`).join('')}`;
+  } else if (S.ptab === 'common'){
+    const pw = works.filter(w => w.propId === p.id && w.target.type === 'common');
+    body = `<section class="card"><h3>中長期案件の進み具合</h3><div class="grid3" style="text-align:center">
+        ${[['構想・検討',w=>w.stage<=1,'c-gray'],['見積・承認待ち',w=>w.stage===2,'c-warn'],['発注〜施工',w=>w.stage===3||w.stage===4,'c-acc']].map(([l,fn,c]) => `<span class="chip ${c}" style="flex-direction:column;padding:8px 4px;font-weight:500"><b style="font-size:20px">${pw.filter(w=>w.kind==='long'&&fn(w)).length}</b>${l}</span>`).join('')}</div></section>
+      <span class="label">部位ごとのカルテ</span>
+      ${COMMON_PARTS.map(part => { const ws = pw.filter(w => w.target.part === part); const open = ws.filter(w=>!isDone(w));
+        return `<section class="card" style="gap:6px"><div class="between"><h3 style="font-size:15px">${esc(part)}</h3>${open.length?open.map(w=>`${kindChip(w)}`).join(''):'<span class="chip c-gray">進行中なし</span>'}</div>
+          ${ws.map(w => `<button class="row" data-act="open-work" data-id="${w.id}"><span class="grow"><span class="t">${esc(w.title)}</span><span class="s">${esc(w.id)} ・ ${stageName(w)}</span></span>${stageChip(w)}${I.chev}</button>`).join('') || '<span class="xs muted">工事の記録はまだありません</span>'}
+          ${canEdit()?`<button class="btn sm ghost" data-act="new-work" data-target="common" data-part="${esc(part)}" style="align-self:flex-start">＋ 工事を登録</button>`:''}</section>`; }).join('')}`;
+  } else {
+    body = worksList(works.filter(w => w.propId === p.id));
+  }
+  return header({back:true, title:p.name, sub:`${p.spec} ・ ${p.mode==='team'?'チーム管理（共有ドライブ）':'個人管理（マイドライブ）'}`, tabs}) + `<main>${body}</main>`;
+}
+
+function docRow(d, locked){
+  const th = d.thumb || docThumb(d.type);
+  return `<button class="row" data-act="view-doc" data-id="${d.id}"><img class="thumb" src="${th}" alt=""><span class="grow"><span class="t">${esc(d.type)}</span><span class="s">${fmt(d.date)} ・ ${d.kind==='pdf'?`PDF ${d.pages}ページ`:`写真 ${d.pages}枚`}${d.fresh?' ・ 今追加':''}</span></span>${I.check}</button>`;
+}
+function vRoom(){
+  const r = room(); const p = propOfRoom(r.id);
+  const tabs = `<div class="tabs two" role="tablist"><button role="tab" data-act="rtab" data-v="tenant" aria-selected="${S.rtab==='tenant'}">入居者</button><button role="tab" data-act="rtab" data-v="works" aria-selected="${S.rtab==='works'}">工事（${works.filter(w=>w.target.roomId===r.id).length}件）</button></div>`;
+  let body = '';
+  if (S.rtab === 'tenant'){
+    const t = r.tenancies.find(t => t.current);
+    if (!t){ body = `<section class="card"><h2>空室</h2><p class="small muted">新しい入居者が決まったら契約を登録します。前の入居者の書類は「入居者の履歴」に残ります。</p>${canEdit()?'<button class="btn" data-act="toast" data-v="契約の登録はデモでは省略しています">＋ 新しい契約を登録</button>':''}</section>`; }
+    else {
+      const fl = roomFlags(r);
+      const typesHave = new Set(t.docs.map(d => d.type));
+      const show = DOC_TYPES.filter(x => x !== 'その他' && (typesHave.has(x) || REQUIRED.includes(x) || x==='更新・覚書' || (x==='駐車場使用契約書' && t.parking)));
+      body = `<section class="card"><div class="between"><div style="display:flex;flex-direction:column"><span class="xs muted">契約者（契約中）</span><span style="font-size:17px;font-weight:700">${esc(t.name)} 様</span></div>${fl.renew!=null?`<span class="chip c-warn">更新まで${fl.renew}日</span>`:'<span class="chip c-ok">契約中</span>'}</div>
+          <div class="grid2"><span class="kv"><span>契約期間</span><span>${fmt(t.start)}〜${fmt(t.end)}</span></span><span class="kv"><span>賃料</span><span>${yen(t.rent)}</span></span><span class="kv"><span>保証会社</span><span>${esc(t.guarantor)}</span></span><span class="kv"><span>駐車場</span><span>${t.parking?esc(t.parking):'なし'}</span></span></div></section>
+        <section class="card" style="gap:0"><div class="between" style="padding-bottom:6px"><h2>契約書類</h2><span class="small muted">${show.filter(x=>typesHave.has(x)).length} / ${show.length} 登録済み</span></div>
+          ${show.map(x => { const ds = t.docs.filter(d => d.type === x); return ds.length ? ds.map(d=>docRow(d)).join('') :
+            `<button class="row" data-act="${canEdit()?'upload':'noop'}" data-ctx="tenancy" data-doctype="${esc(x)}"><span class="ico" style="border:1px dashed var(--muted);color:var(--muted)">＋</span><span class="grow"><span class="t">${esc(x)}</span><span class="s" style="color:${x==='更新・覚書'?'var(--muted)':'var(--bad)'}">${x==='更新・覚書'?`${fmt(t.end).slice(0,7)} 更新時に登録`:'未登録'}</span></span>${canEdit()?'<span class="small" style="color:var(--accent);font-weight:700">追加</span>':''}</button>`; }).join('')}
+          ${t.docs.filter(d=>!show.includes(d.type)).map(d=>docRow(d)).join('')}
+        </section>
+        <section class="card" style="gap:0"><div class="between" style="padding-bottom:6px"><h2 style="display:flex;align-items:center;gap:6px">${I.lock}本人確認書類</h2><span class="xs muted">${canEdit()?'閲覧は記録されます':''}</span></div>
+          ${canEdit() ? t.ids.map(i => i.imgs.length ? `<button class="row" data-act="view-id" data-id="${i.id}"><span class="ico c-acc" style="border-radius:50%">${esc(i.role[0])}</span><span class="grow"><span class="t">${esc(i.role)} ${esc(i.name)}</span><span class="s">${esc(i.doc)}</span></span><span style="display:flex;gap:4px">${i.imgs.map(im=>`<img src="${im.src||idThumb(im.label)}" alt="" style="width:40px;height:28px;border-radius:4px;object-fit:cover">`).join('')}</span></button>`
+            : `<button class="row" data-act="upload" data-ctx="id" data-idid="${i.id}"><span class="ico c-bad" style="border-radius:50%">${esc(i.role[0])}</span><span class="grow"><span class="t">${esc(i.role)} ${esc(i.name)}</span><span class="s" style="color:var(--bad);font-weight:700">未登録</span></span><span class="small" style="color:var(--accent);font-weight:700">撮影する</span></button>`).join('')
+            : `<div class="lock">${I.lock}本人確認書類は管理者だけが見られます。</div>`}
+        </section>`;
+    }
+    const past = r.tenancies.filter(t => !t.current);
+    body += `<section class="card" style="gap:0"><h2 style="padding-bottom:6px">入居者の履歴</h2>${past.length ? past.map(t => `<div class="row"><span class="grow"><span class="t">${esc(t.name)}</span><span class="s">${fmt(t.start)}〜${fmt(t.end)}（${esc(t.ended)}） ・ 書類 ${t.docs.length}件</span></span><span class="chip c-gray">アーカイブ</span></div>`).join('') : '<p class="empty">過去の入居者はいません</p>'}</section>`;
+  } else {
+    const ws = works.filter(w => w.target.roomId === r.id).sort((a,b)=> b.date.localeCompare(a.date));
+    body = `${r.equip.length?`<section class="card"><h3>部屋の状態（設備カルテ）</h3><div class="grid2">${r.equip.map(([k,v])=>`<span class="kv"><span>${esc(k)}</span><span>${esc(v)}</span></span>`).join('')}</div></section>`:''}
+      <div class="timeline">${ws.map((w,i) => `<div class="tl"><div class="rail"><b style="background:${isDone(w)?'var(--ok)':'var(--accent)'}"></b><span></span></div>${workCard(w)}</div>`).join('') || '<p class="empty">工事の記録はまだありません</p>'}</div>
+      ${canEdit()?`<div class="btns"><button class="btn" data-act="new-work" data-target="room" data-kind="spot">スポット工事を登録</button><button class="btn ghost" data-act="new-work" data-target="room" data-kind="long">中長期案件を登録</button></div>`:''}`;
+  }
+  return header({back:true, kicker:`部屋カルテ ・ ${p.name} 専有部`, title:`${r.no}号室`, right:`<span class="xs muted" style="padding-right:4px">${esc(r.layout)} ・ ${r.area}㎡</span>`, tabs}) + `<main>${body}</main>`;
+}
+
+function workCard(w){
+  return `<button class="card" data-act="open-work" data-id="${w.id}" style="text-align:left;color:inherit;gap:6px;${!isDone(w)?'border-color:var(--accent)':''}">
+    <span class="chips">${kindChip(w)}${stageChip(w)}<span class="xs muted" style="margin-left:auto">${fmt(w.date)}</span></span>
+    <span style="font-size:14.5px;font-weight:700">${esc(w.title)}</span>
+    <span class="xs muted">${esc(props.find(p=>p.id===w.propId).name)} ・ ${esc(targetLabel(w))}${w.vendor?` ・ ${esc(w.vendor)}`:''}${photoCount(w)?` ・ 写真 ${photoCount(w)}枚`:''}${w.cost?` ・ ${yen(w.cost)}`:''}</span></button>`;
+}
+function worksList(list){
+  if (S.role === 'vendor') list = list.filter(w => w.vendor === '架空建装');
+  const f = S.wfilter;
+  const shown = list.filter(w => f==='all' || (f==='spot'&&w.kind==='spot') || (f==='long'&&w.kind==='long') || (f==='open'&&!isDone(w))).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="chips">${[['all','すべて'],['open','進行中'],['spot','スポット'],['long','中長期']].map(([k,l]) => `<button class="pill" data-act="wfilter" data-v="${k}" aria-pressed="${f===k}">${l} ${list.filter(w => k==='all'||(k==='spot'&&w.kind==='spot')||(k==='long'&&w.kind==='long')||(k==='open'&&!isDone(w))).length}</button>`).join('')}</div>
+    ${shown.map(workCard).join('') || '<p class="empty">該当する工事はありません</p>'}`;
+}
+function vWorks(){
+  return header({title:'工事', kicker:'スポット工事・中長期案件'}) + `<main>${worksList(works)}${canEdit()?`<div class="btns"><button class="btn" data-act="new-work" data-target="pick" data-kind="spot">スポット工事を登録</button><button class="btn ghost" data-act="new-work" data-target="pick" data-kind="long">中長期案件を登録</button></div>`:''}</main>`;
+}
+
+function vWork(){
+  const w = work(); const stages = w.kind === 'long' ? LONG_STAGES : SPOT_STAGES;
+  const vendorOk = S.role === 'admin' || (S.role === 'vendor' && w.vendor === '架空建装');
+  return header({back:true, kicker:`${props.find(p=>p.id===w.propId).name} ・ ${targetLabel(w)}`, title:w.title}) + `<main>
+    <div class="chips">${kindChip(w)}<span class="chip c-gray">${w.target.type==='common'?'紐づけ先：共用部':'紐づけ先：専有部'}</span><span class="chip c-gray">${esc(w.id)}</span></div>
+    <section class="card"><h3>進み具合</h3>
+      <div class="stages" style="grid-template-columns:repeat(${stages.length},minmax(0,1fr))">${stages.map((s,i)=>`<div class="${i<w.stage||isDone(w)?'done':i===w.stage?'now':''}"><i></i>${s}</div>`).join('')}</div>
+      <span class="xs muted">${w.kind==='long'?'中長期案件は「構想→検討→見積→発注→施工→完了」で管理します。':'スポット工事は「依頼→施工→完了」の3段階で、すぐ発注できます。'}</span>
+      ${canEdit() && !isDone(w) ? `<button class="btn" data-act="advance">次の段階へ（${stages[w.stage+1]}）</button>` : ''}</section>
+    ${w.quotes.length?`<section class="card" style="gap:0"><h3 style="padding-bottom:4px">見積比較</h3>${w.quotes.map(([n,v])=>`<div class="row"><span class="grow"><span class="t">${esc(n)}</span></span><b>${yen(v)}</b></div>`).join('')}</section>`:''}
+    <section class="card" style="border:2px solid var(--teal)">
+      <div class="between"><h3 style="display:flex;align-items:center;gap:8px;color:var(--teal)">${I.link}写真報告アプリ 連携</h3><span class="chip c-teal">${isDone(w)?'受付終了':'受付中'}</span></div>
+      <span class="xs muted">写真報告アプリでこの工事番号（${esc(w.id)}）を選ぶと、写真と報告書が自動でここに届きます。</span>
+      ${PHASES.map(([k,l]) => `<div style="display:flex;flex-direction:column;gap:6px"><span class="small" style="font-weight:700">${l} <span class="muted" style="font-weight:400">${w.photos[k].length}枚</span></span>
+        ${w.photos[k].length?`<div class="photos">${w.photos[k].map(ph=>`<button data-act="view-photo" data-id="${ph.id}" aria-label="${l}の写真を拡大"><img src="${ph.src}" alt="${l}の写真"></button>`).join('')}</div>`:'<span class="xs muted">まだ届いていません</span>'}</div>`).join('')}
+      ${vendorOk ? `<div class="btns"><button class="btn sm" data-act="upload" data-ctx="work">写真を報告</button><button class="btn sm ghost" data-act="simulate">アプリから受信（デモ）</button></div>` : `<div class="lock">${I.lock}写真の報告は管理者と担当業者だけができます。</div>`}
+    </section>
+    <section class="card"><h3>経過メモ</h3>${w.log.length?w.log.slice().sort((a,b)=>b[0].localeCompare(a[0])).map(([d,t])=>`<div class="small" style="display:flex;gap:10px"><span class="muted" style="flex:none;font-variant-numeric:tabular-nums">${fmt(d).slice(5)}</span><span>${esc(t)}</span></div>`).join(''):'<span class="xs muted">メモはまだありません</span>'}</section>
+  </main>`;
+}
+
+function driveTree(){
+  const rows = []; const add = (d, t, extra='') => rows.push(`<div style="padding-left:${d*14}px" class="${extra}">${extra.includes('file')?'':fold(extra.includes('gray')?'#B8C2CE':'#E8B931')}${t}</div>`);
+  props.forEach((p, pi) => {
+    add(0, `<b>${String(pi+1).padStart(3,'0')}.${esc(p.name)}</b> <span class="chip ${p.mode==='team'?'c-acc':'c-gray'}">${p.mode==='team'?'共有ドライブ':'マイドライブ'}</span>`);
+    if (p.id !== 'p1'){ add(1, '000.建物マスタ情報 ／ 001.専有部 ／ 002.共用部 ／ …', 'gray'); return; }
+    add(1, '000.建物マスタ情報'); add(1, '<b>001.専有部（部屋カルテ）</b>');
+    add(2, '002.住居'); add(3, '301号室'); add(4, '01.入居者');
+    room301.tenancies.forEach(t => { add(5, `${ymd(t.start)}_${esc(t.name.replace(' ',''))}（${t.current?'契約中':esc(t.ended)}）`, t.current?'hl':'gray');
+      if (t.current){ add(6, `契約書類（${t.docs.length}件）`); t.docs.filter(d=>d.fresh).forEach(d => add(7, `📄 ${esc(d.name)}.pdf`.replace('📄 ',''), 'file small muted')); add(6, `本人確認書類 <span class="chip c-bad">同期しない</span>`, 'gray'); } });
+    add(4, '02.工事'); works.filter(w => w.target.roomId === room301.id).forEach(w => add(5, `${ymd(w.date)}_${esc(w.title)}（${w.kind==='long'?'中長期':'スポット'}）`));
+    add(2, '001.事務所・店舗 ／ 003.駐車場', 'gray');
+    add(1, '<b>002.共用部</b>'); COMMON_PARTS.forEach(part => { const ws = works.filter(w => w.propId==='p1' && w.target.part===part); if (!ws.length) return; add(2, esc(part)); ws.forEach(w => { add(3, `${esc(w.id)}_${esc(w.title)}`); if (w.kind==='long') add(4, '01.構想・検討 ／ 02.見積 ／ 03.発注 ／ 04.写真報告 ／ 05.完了', 'file xs muted'); }); });
+    add(1, '003.出納関係 ／ 送金明細書 ／ 202611'); add(1, '005.報告書類 ／ 007.定例会資料'); add(1, '010.工事一覧（各工事へのショートカット）', 'gray'); add(1, '080.図面 ／ 081.間取図 ／ 082.物件写真');
+  });
+  return rows.join('');
+}
+function vDrive(){
+  return header({title:'Googleドライブ連携', kicker:'アプリ → ドライブの一方向同期'}) + `<main>
+    <section class="card"><div class="between"><h3>最近の同期</h3><span class="xs muted">${syncLog.length}件</span></div>
+      ${syncLog.length ? syncLog.slice().reverse().slice(0,6).map(s => `<div class="row"><span class="ico ${s.status==='done'?'c-ok':s.status==='skip'?'c-gray':'c-warn'}">${s.status==='done'?'済':s.status==='skip'?'—':'…'}</span><span class="grow"><span class="t" style="font-size:13px">${esc(s.file)}</span><span class="s">${esc(s.path)}</span></span></div>`).join('')
+        : '<p class="empty">書類や写真を追加すると、ここに同期の様子が表示されます。</p>'}
+    </section>
+    <section class="card"><h3>自動で作られるフォルダ構成</h3><div class="tree">${driveTree()}</div></section>
+    <section class="card" style="gap:0">
+      <label class="toggle" style="border-bottom:1px solid var(--line)"><span><span>本人確認書類もドライブに同期</span><br><span class="xs muted">オフ推奨（アプリ内だけで暗号化して保管）</span></span><input id="t-idsync" type="checkbox"></label>
+      <label class="toggle"><span><span>退去時に「（YYYY.M解約）」を付ける</span><br><span class="xs muted">今のDropboxの命名ルールを引き継ぎ</span></span><input id="t-ended" type="checkbox" checked></label>
+    </section>
+    <button class="btn ghost" data-act="toast" data-v="Dropboxからの取り込みは製品版で対応予定です">Dropboxから既存データを取り込む</button>
+    <p class="demo-note">デモでは実際のGoogleドライブには接続していません。</p>
+  </main>`;
+}
+
+function vMembers(){
+  const admin = canEdit();
+  const group = (role, title) => { const ms = members.filter(m => m.role === role); return `<section class="card" style="gap:0"><h3 style="padding-bottom:6px">${title} ${ms.length}名</h3>${ms.map(m => `<div class="row" style="flex-wrap:wrap"><span class="ico ${role==='admin'?'c-acc':role==='vendor'?'c-teal':'c-gray'}" style="border-radius:50%">${esc(m.name[0])}</span><span class="grow"><span class="t">${esc(m.name)}</span><span class="s">${esc(m.scope)}</span></span>
+      ${m.you ? '<span class="xs muted">オーナー権限</span>' : admin ? `<label class="sr" style="display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden">${esc(m.name)}の権限</span><select id="role-${m.id}" data-act="setrole" data-id="${m.id}" style="min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 6px;font-size:12.5px">${['admin','viewer','vendor'].map(r=>`<option value="${r}" ${m.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
+        <button class="iconbtn" data-act="ask-remove" data-id="${m.id}" aria-label="${esc(m.name)}をメンバーから外す" style="color:var(--bad)">✕</button>` : ''}
+      ${S.confirmRemove===m.id ? `<div style="width:100%;display:flex;gap:8px;align-items:center;padding:8px 0;flex-wrap:wrap"><span class="small" style="flex:1;min-width:160px">外すと、アプリと共有ドライブの両方からすぐに権限がなくなります。</span><button class="btn sm danger" data-act="remove" data-id="${m.id}">外す</button><button class="btn sm ghost" data-act="cancel-remove">やめる</button></div>`:''}</div>`).join('') || '<p class="empty">いません</p>'}</section>`; };
+  return header({title:'メンバーと権限', kicker:'共有ドライブ「物件管理」（Google Workspace）'}) + `<main>
+    ${!admin?'<div class="notice">メンバーの追加・変更・削除は管理者だけができます。</div>':''}
+    <div class="grid3" style="gap:6px">
+      ${[['管理者','アップロード・編集・削除・本人確認書類・メンバー管理','c-acc'],['閲覧のみ','書類の閲覧。本人確認書類は見えない','c-gray'],['業者','担当工事の写真報告だけ','c-teal']].map(([t,d,c])=>`<div class="card" style="padding:10px;gap:4px"><span class="chip ${c}" style="align-self:flex-start">${t}</span><span class="xs">${d}</span></div>`).join('')}
+    </div>
+    ${group('admin','管理者')}${group('viewer','閲覧のみ')}${group('vendor','業者')}
+    ${admin ? (S.inviteOpen ? `<form class="card" id="invite"><h3>メンバーを招待</h3>
+        <label class="field">名前<input id="inv-name" required placeholder="例：森 健一"></label>
+        <label class="field">Googleアカウントのメール<input id="inv-mail" type="email" required placeholder="example@gmail.com"></label>
+        <label class="field">権限<select id="inv-role"><option value="viewer">閲覧のみ</option><option value="admin">管理者</option><option value="vendor">業者</option></select></label>
+        <label class="field">見られる範囲<select id="inv-scope"><option>全物件</option>${props.map(p=>`<option>${esc(p.name)}のみ</option>`).join('')}<option>出納関係のみ</option></select></label>
+        <span class="xs muted">社外の人は無料のGoogleアカウントで参加できます（Workspaceで組織外との共有を許可している場合）。</span>
+        <div class="btns"><button class="btn" type="submit">招待を送る</button><button class="btn ghost" type="button" data-act="invite-close">やめる</button></div></form>`
+      : '<button class="btn" data-act="invite-open">メンバーを招待</button>') : ''}
+    <section class="card"><h3>書類の種類ごとの権限</h3><div class="perm"><span></span><b>管理者</b><b>閲覧</b><b>業者</b>
+      <span>契約書類</span><span>編集</span><span>閲覧</span><span class="muted">ー</span>
+      <span>本人確認書類</span><span>編集</span><span class="muted">ー</span><span class="muted">ー</span>
+      <span>出納・送金明細</span><span>編集</span><span>閲覧</span><span class="muted">ー</span>
+      <span>工事・写真報告</span><span>編集</span><span>閲覧</span><span style="color:var(--teal);font-weight:700">担当分</span></div></section>
+    <p class="demo-note">招待メールは送られません（デモ）。</p>
+  </main>`;
+}
+
+function vNewProp(){
+  return header({back:true, title:'物件を追加'}) + `<main><form class="card" id="newprop" style="gap:14px">
+    <label class="field">物件名<input id="np-name" required value="パークサイド東町"></label>
+    <div class="grid3"><label class="field">住居<input id="np-res" type="number" min="0" max="60" value="6"></label><label class="field">店舗・事務所<input id="np-shop" type="number" min="0" max="10" value="1"></label><label class="field">階数<input id="np-fl" type="number" min="1" max="15" value="3"></label></div>
+    <span class="xs muted">部屋番号（101〜）とフォルダはこの数から自動で作ります。</span>
+    <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="small" style="font-weight:700;padding:0 0 8px">管理のしかた</legend>
+      <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="np-mode" value="personal" style="width:20px;height:20px;flex:none"><span style="display:flex;flex-direction:column;gap:4px"><b>個人管理</b><span class="xs muted">自分のマイドライブに保存。無料のGoogleアカウントでOK。権限分けはありません。</span></span></label>
+      <label class="card" style="flex-direction:row;gap:12px;cursor:pointer;border:2px solid var(--accent)"><input type="radio" name="np-mode" value="team" checked style="width:20px;height:20px;flex:none"><span style="display:flex;flex-direction:column;gap:4px"><b style="color:var(--accent)">チーム管理</b><span class="xs muted">共有ドライブに保存。管理者・閲覧のみ・業者に分けて管理。Google Workspace有料版が必要です。</span></span></label>
+    </fieldset>
+    <button class="btn" type="submit">フォルダを作成</button></form></main>`;
+}
+
+function render(){
+  const v = {home:vHome, property:vProperty, room:vRoom, works:vWorks, work:vWork, drive:vDrive, members:vMembers, newprop:vNewProp}[S.view] || vHome;
+  $app.innerHTML = v() + nav();
+}
+
+/* ---------- sheets & viewers ---------- */
+let toastT;
+function toast(msg){ clearTimeout(toastT); let el = document.querySelector('.toast'); if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent = msg; toastT = setTimeout(() => el.remove(), 2600); }
+function closeLayer(){ $layer.innerHTML = ''; }
+function viewer(imgs, cap){
+  let i = 0;
+  const draw = () => { $layer.innerHTML = `<div class="viewer" data-act="close-layer"><img src="${imgs[i]}" alt="${esc(cap)}"><span class="cap">${esc(cap)}${imgs.length>1?`（${i+1}/${imgs.length}）`:''}</span><div style="display:flex;gap:8px">${imgs.length>1?'<button class="btn sm ghost" data-act="v-next">次へ</button>':''}<button class="btn sm" data-act="close-layer">閉じる</button></div></div>`; };
+  draw(); $layer.onclick = e => { const a = e.target.closest('[data-act]'); if (!a) return; if (a.dataset.act === 'v-next'){ e.stopPropagation(); i = (i+1) % imgs.length; draw(); } else if (a.dataset.act === 'close-layer' && (e.target === a || a.tagName === 'BUTTON')){ closeLayer(); $layer.onclick = null; } };
+}
+
+/* upload sheet: ctx = tenancy | id | work */
+let U = null;
+function openUpload(ctx, extra){
+  const r = room(); const w = work();
+  U = {ctx, files:[], doctype: extra.doctype || '賃貸借契約書', idid: extra.idid || null, phase: w && w.stage === 0 ? 'before' : (w && isDone(w) ? 'after' : 'during'), merge:true};
+  drawUpload();
+}
+function guessType(name){ const n = name.toLowerCase(); if (/重要|重説/.test(name)) return '重要事項説明書'; if (/駐車/.test(name)) return '駐車場使用契約書'; if (/保証/.test(name)) return '保証会社契約書'; if (/更新|覚書/.test(name)) return '更新・覚書'; if (/契約/.test(name)) return '賃貸借契約書'; return null; }
+function autoName(){
+  const today = ymd(TODAY);
+  if (U.ctx === 'work'){ const w = work(); return `${today}_${w.id}_${PHASES.find(p=>p[0]===U.phase)[1]}写真`; }
+  const r = room(); const t = r.tenancies.find(t=>t.current);
+  if (U.ctx === 'id'){ const i = t.ids.find(i=>i.id===U.idid); return `${today}_本人確認書類_${r.no}号室_${i.role}_${i.name.replace(' ','')}`; }
+  return `${today}_${U.doctype}_${r.no}号室_${t.name.replace(' ','')}`;
+}
+function drivePath(){
+  if (U.ctx === 'work'){ const w = work(); const p = props.find(p=>p.id===w.propId);
+    return w.target.type==='common' ? `${p.name} / 002.共用部 / ${w.target.part} / ${w.id}_${w.title} / 04.写真報告` : `${p.name} / 001.専有部 / ${targetLabel(w).split('・ ')[1]} / 02.工事 / ${ymd(w.date)}_${w.title}`; }
+  const r = room(); const p = propOfRoom(r.id); const t = r.tenancies.find(t=>t.current);
+  return `${p.name} / 001.専有部 / ${r.kind} / ${r.no}号室 / 01.入居者 / ${ymd(t.start)}_${t.name.replace(' ','')}（契約中）/ ${U.ctx==='id'?'本人確認書類':'契約書類'}`;
+}
+function drawUpload(){
+  const imgs = U.files.filter(f=>f.kind==='img').length;
+  const title = U.ctx === 'work' ? '写真を報告' : U.ctx === 'id' ? '本人確認書類を追加' : '契約書類を追加';
+  $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${title}"><div class="grab"></div>
+    <div class="between"><h2 style="margin:0;font-size:17px">${title}</h2><button class="iconbtn" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="src">
+      <label>${I.cam}カメラで撮影<input id="f-cam" type="file" accept="image/*" capture="environment" multiple data-file></label>
+      <label>${I.img}写真から選ぶ<input id="f-img" type="file" accept="image/*" multiple data-file></label>
+      <label>${I.pdf}PDFを選ぶ<input id="f-pdf" type="file" accept="application/pdf" multiple data-file></label>
+    </div>
+    ${U.files.length ? `<div class="card" style="padding:12px"><div class="between"><span class="small" style="font-weight:700">選んだファイル ${U.files.length}件</span>${imgs?'<span class="chip c-ok">自動トリミング・補正</span>':''}</div>
+      <div class="pv">${U.files.map((f,i)=>`<figure><img src="${f.thumb||docThumb('PDF')}" alt="${esc(f.name)}のプレビュー"><figcaption>${f.kind==='pdf'?`PDF ${f.pages}p`:'写真'} ・ ${esc(f.name)}</figcaption><button class="x" data-act="rm-file" data-i="${i}" aria-label="${esc(f.name)}を取り除く">×</button></figure>`).join('')}</div>
+      ${imgs>1 && U.ctx!=='work' ? `<label class="toggle" style="min-height:36px"><span class="small">写真${imgs}枚を1つのPDFにまとめる</span><input id="u-merge" type="checkbox" ${U.merge?'checked':''} data-act="merge"></label>`:''}</div>`
+      : '<p class="empty" style="background:var(--surface);border:1px dashed var(--line);border-radius:12px">写真またはPDFを選ぶと、ここにプレビューが出ます</p>'}
+    ${U.ctx==='tenancy' ? `<div class="field">書類の種類<div class="chips">${DOC_TYPES.map(t=>`<button class="pill" type="button" data-act="u-type" data-v="${t}" aria-pressed="${U.doctype===t}">${t}</button>`).join('')}</div></div>` : ''}
+    ${U.ctx==='work' ? `<div class="field">報告の段階<div class="chips">${PHASES.map(([k,l])=>`<button class="pill" type="button" data-act="u-phase" data-v="${k}" aria-pressed="${U.phase===k}">${l}</button>`).join('')}</div></div>` : ''}
+    ${U.ctx==='id' ? `<div class="lock">${I.lock}本人確認書類はアプリ内で暗号化して保管し、ドライブには同期しません。マイナンバーの裏面や保険証の記号番号は写さないでください。</div>` : ''}
+    <div class="card" style="gap:6px;padding:12px"><span class="small" style="font-weight:700">保存名と保存先（自動）</span><span class="mono">${esc(autoName())}${U.ctx==='work'?'':'.pdf'}</span><span class="xs muted">${U.ctx==='id'?'アプリ内のみ':'Googleドライブ / '+esc(drivePath())}</span></div>
+    <button class="btn" data-act="save-upload" ${U.files.length?'':'disabled'}>保存${U.ctx==='id'?'':'してドライブに同期'}</button>
+  </div></div>`;
+}
+async function readFiles(list){
+  for (const file of list){
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    const entry = {name:file.name, size:file.size, kind:isPdf?'pdf':'img', thumb:null, pages:1, full:null};
+    U.files.push(entry); drawUpload();
+    try {
+      if (isPdf){
+        const buf = await file.arrayBuffer();
+        if (window.pdfjsLib){
+          const pdf = await pdfjsLib.getDocument({data:buf}).promise; entry.pages = pdf.numPages;
+          const page = await pdf.getPage(1); const vp = page.getViewport({scale:1}); const sc = 600 / vp.width; const v2 = page.getViewport({scale:sc});
+          const c = document.createElement('canvas'); c.width = v2.width; c.height = v2.height; await page.render({canvasContext:c.getContext('2d'), viewport:v2}).promise;
+          entry.thumb = entry.full = c.toDataURL('image/jpeg', .85);
+        }
+        if (!guessType(file.name)) {} else if (U.ctx==='tenancy') U.doctype = guessType(file.name);
+      } else {
+        const url = URL.createObjectURL(file); const img = new Image(); img.src = url; await img.decode();
+        const max = 1400, s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); entry.full = entry.thumb = c.toDataURL('image/jpeg', .85); URL.revokeObjectURL(url);
+        if (U.ctx==='tenancy' && guessType(file.name)) U.doctype = guessType(file.name);
+      }
+    } catch(err){ entry.error = true; if (!entry.thumb) entry.thumb = docThumb(isPdf ? 'PDF' : '画像'); }
+    drawUpload();
+  }
+}
+function pushSync(file, path, skip){
+  const s = {file, path, status: skip ? 'skip' : 'syncing'}; syncLog.push(s);
+  if (!skip) setTimeout(() => { s.status = 'done'; if (!$layer.innerHTML) render(); else { const el = document.querySelector('.sync'); if (el){ el.classList.remove('busy'); el.lastChild.textContent = 'ドライブ同期済み'; } } }, 1800);
+}
+function saveUpload(){
+  const name = autoName(); const path = drivePath();
+  if (U.ctx === 'work'){
+    const w = work(); U.files.forEach(f => w.photos[U.phase].push({id:nid('ph'), src:f.full || f.thumb, from: S.role==='vendor'?'架空建装（業者）':'管理者'}));
+    w.log.push([TODAY.toISOString().slice(0,10), `${PHASES.find(p=>p[0]===U.phase)[1]}の写真 ${U.files.length}枚を報告（${S.role==='vendor'?'架空建装':'管理者'}）`]);
+    pushSync(`${name}（${U.files.length}枚）`, path);
+  } else {
+    const r = room(); const t = r.tenancies.find(t=>t.current);
+    if (U.ctx === 'id'){ const i = t.ids.find(i=>i.id===U.idid); i.doc = i.doc || (U.files[0].kind==='pdf'?'本人確認書類（PDF）':'運転免許証'); i.imgs = U.files.map(f => ({label:f.name, src:f.thumb})); pushSync(name, '本人確認書類はドライブに同期しません', true); }
+    else {
+      const imgs = U.files.filter(f=>f.kind==='img'); const pdfs = U.files.filter(f=>f.kind==='pdf');
+      const mk = (fs, kind, pages) => ({id:nid('d'), type:U.doctype, date:TODAY.toISOString().slice(0,10), kind, pages, thumb:fs[0].thumb, fulls:fs.map(f=>f.full||f.thumb), name, fresh:true});
+      if (imgs.length) { if (U.merge) t.docs.push(mk(imgs,'pdf',imgs.length)); else imgs.forEach(f => t.docs.push(mk([f],'img',1))); }
+      pdfs.forEach(f => t.docs.push(mk([f],'pdf',f.pages)));
+      pushSync(name + '.pdf', path);
+    }
+  }
+  closeLayer(); U = null; render(); toast(S.role==='vendor' ? '写真を報告しました。管理者に通知されます' : '保存しました。ドライブに同期しています');
+}
+
+function openNewWork(target, kind, part){
+  const r = target === 'room' ? room() : null;
+  $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="newwork" role="dialog" aria-modal="true" aria-label="工事を登録"><div class="grab"></div>
+    <div class="between"><h2 style="margin:0;font-size:17px">工事を登録</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="small" style="font-weight:700;padding:0 0 8px">種類</legend>
+      <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="nw-kind" value="spot" ${kind!=='long'?'checked':''} style="width:20px;height:20px;flex:none"><span><b>スポット工事</b><br><span class="xs muted">すぐ発注する簡易作業。依頼→施工→完了</span></span></label>
+      <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="nw-kind" value="long" ${kind==='long'?'checked':''} style="width:20px;height:20px;flex:none"><span><b>中長期案件</b><br><span class="xs muted">構想・検討から段階を追って進める工事</span></span></label></fieldset>
+    <label class="field">紐づけ先<select id="nw-target">${r ? `<option value="room:${r.id}">専有部 ・ ${r.no}号室</option>` : ''}${COMMON_PARTS.map(c=>`<option value="common:${esc(c)}" ${c===part?'selected':''}>共用部 ・ ${esc(c)}</option>`).join('')}${!r ? props[0].rooms.filter(x=>x.kind==='住居').map(x=>`<option value="room:${x.id}">専有部 ・ ${x.no}号室</option>`).join('') : ''}</select></label>
+    <label class="field">工事名<input id="nw-title" required value="${kind==='long'?'浴室改修の検討':'エアコン修理'}"></label>
+    <label class="field">業者<select id="nw-vendor"><option value="">未定</option><option>架空建装</option><option>架空設備</option><option>架空クリーン</option></select></label>
+    <span class="xs muted">登録すると工事番号が振られ、写真報告アプリから選べるようになります。</span>
+    <button class="btn" type="submit">登録する</button></form></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, id = a.dataset.id, v = a.dataset.v;
+  switch (act){
+    case 'role': S.role = v; S.confirmRemove = null; if (v==='vendor' && !['home','works','work'].includes(S.view)) { hist.length = 0; S.view = 'home'; } render(); break;
+    case 'back': back(); break;
+    case 'nav': hist.length = 0; go({view:v, wfilter:'all'}, false); break;
+    case 'open-prop': go({view:'property', propId:id, ptab:'units'}); break;
+    case 'open-room': go({view:'room', roomId:id, rtab:'tenant', propId: propOfRoom(id).id}); break;
+    case 'open-work': go({view:'work', workId:id}); break;
+    case 'ptab': S.ptab = v; render(); break;
+    case 'rtab': S.rtab = v; render(); break;
+    case 'ukind': S.unitKind = v; render(); break;
+    case 'wfilter': S.wfilter = v; render(); break;
+    case 'fab':
+      if (S.view === 'room' && canEdit()) openUpload('tenancy', {});
+      else if (S.view === 'work') openUpload('work', {});
+      else if (S.role === 'vendor') toast('工事を開いてから「写真を報告」を押してください');
+      else { const r = room301; hist.push({...S}); Object.assign(S, {view:'room', roomId:r.id, propId:'p1', rtab:'tenant'}); render(); openUpload('tenancy', {}); toast('デモでは301号室に追加します'); }
+      break;
+    case 'upload': openUpload(a.dataset.ctx, {doctype:a.dataset.doctype, idid:a.dataset.idid}); break;
+    case 'close-sheet': closeLayer(); U = null; break;
+    case 'sheet-bg': if (e.target === a){ closeLayer(); U = null; } break;
+    case 'rm-file': U.files.splice(+a.dataset.i, 1); drawUpload(); break;
+    case 'u-type': U.doctype = v; drawUpload(); break;
+    case 'u-phase': U.phase = v; drawUpload(); break;
+    case 'merge': U.merge = a.checked; break;
+    case 'save-upload': saveUpload(); break;
+    case 'view-doc': { const d = props.flatMap(p=>p.rooms).flatMap(r=>r.tenancies).flatMap(t=>t.docs).find(d=>d.id===id); viewer(d.fulls || [d.thumb || docThumb(d.type)], `${d.type}（${fmt(d.date)}）`); break; }
+    case 'view-id': { const i = props.flatMap(p=>p.rooms).flatMap(r=>r.tenancies).flatMap(t=>t.ids).find(i=>i.id===id); viewer(i.imgs.map(im=>im.src||idThumb(im.label)), `${i.role} ${i.name} ・ この閲覧は記録されました`); break; }
+    case 'view-photo': { const w = work(); const all = [...w.photos.before, ...w.photos.during, ...w.photos.after]; const ph = all.find(p=>p.id===id); viewer([ph.src], `${w.title} ・ ${ph.from}`); break; }
+    case 'advance': { const w = work(); const st = w.kind==='long'?LONG_STAGES:SPOT_STAGES; w.stage = Math.min(w.stage+1, st.length-1); w.log.push([TODAY.toISOString().slice(0,10), `「${st[w.stage]}」に進めました`]); render(); toast(`「${st[w.stage]}」に進めました`); break; }
+    case 'simulate': { const w = work(); const ph = w.stage === 0 ? 'before' : isDone(w) ? 'after' : 'during'; const lab = PHASES.find(p=>p[0]===ph)[1];
+      for (let k = 0; k < 3; k++) w.photos[ph].push({id:nid('ph'), src:sitePhoto(`${lab} ${w.title.slice(0,8)} ${k+1}`, 20 + k*40), from:'写真報告アプリ（架空建装）'});
+      w.log.push([TODAY.toISOString().slice(0,10), `写真報告アプリから${lab}の写真3枚を受信`]); pushSync(`${ymd(TODAY)}_${w.id}_${lab}写真（3枚）`, `${props.find(p=>p.id===w.propId).name} / … / ${w.id} / 04.写真報告`); render(); toast('写真報告アプリから写真3枚が届きました'); break; }
+    case 'new-work': openNewWork(a.dataset.target, a.dataset.kind, a.dataset.part); break;
+    case 'invite-open': S.inviteOpen = true; render(); break;
+    case 'invite-close': S.inviteOpen = false; render(); break;
+    case 'ask-remove': S.confirmRemove = id; render(); break;
+    case 'cancel-remove': S.confirmRemove = null; render(); break;
+    case 'remove': { const m = members.find(m=>m.id===id); members.splice(members.indexOf(m),1); S.confirmRemove = null; render(); toast(`${m.name}をメンバーから外しました`); break; }
+    case 'toast': toast(v); break;
+    case 'noop': toast('閲覧のみのロールでは追加できません'); break;
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches('[data-file]') && t.files.length && U){ readFiles([...t.files]); }
+  if (t.matches('[data-act="setrole"]')){ const m = members.find(m=>m.id===t.dataset.id); m.role = t.value; render(); toast(`${m.name}を「${ROLE_LABEL[m.role]}」にしました（共有ドライブにも反映）`); }
+  if (t.id === 'u-merge' && U){ U.merge = t.checked; }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target;
+  if (f.id === 'invite'){ const name = f.querySelector('#inv-name').value.trim(); const role = f.querySelector('#inv-role').value; members.push({id:nid('m'), name: name + '（招待中）', role, scope:f.querySelector('#inv-scope').value}); S.inviteOpen = false; render(); toast(`${name}さんに招待を送りました（デモ）`); }
+  if (f.id === 'newprop'){
+    const name = f.querySelector('#np-name').value.trim() || '新しい物件'; const res = +f.querySelector('#np-res').value || 0; const shop = +f.querySelector('#np-shop').value || 0; const fl = Math.max(1, +f.querySelector('#np-fl').value || 1);
+    const mode = f.querySelector('input[name="np-mode"]:checked').value; const p = {id:nid('p'), name, addr:'住所未登録', spec:'構造・築年未登録', mode, hue: 260, rooms:[]};
+    const per = Math.max(1, Math.ceil(res / fl)); let made = 0;
+    for (let fi = 1; fi <= fl && made < res; fi++) for (let n = 1; n <= per && made < res; n++, made++) p.rooms.push({id:nid('r'), no:`${fi}${String(n).padStart(2,'0')}`, kind:'住居', layout:'—', area:'—', tenancies:[], equip:[], vacant:true});
+    for (let k = 1; k <= shop; k++) p.rooms.push({id:nid('r'), no:`1${String(50+k)}`, kind:'事務所・店舗', layout:'店舗', area:'—', tenancies:[], equip:[], vacant:true});
+    props.push(p); pushSync(`${String(props.length).padStart(3,'0')}.${name}（フォルダ一式）`, mode==='team'?'共有ドライブ「物件管理」':'マイドライブ');
+    hist.length = 0; go({view:'property', propId:p.id, ptab:'units'}, false); toast(`${name}のフォルダを${mode==='team'?'共有ドライブ':'マイドライブ'}に作りました`);
+  }
+  if (f.id === 'newwork'){
+    const kind = f.querySelector('input[name="nw-kind"]:checked').value; const [tt, tv] = f.querySelector('#nw-target').value.split(/:(.*)/s);
+    const target = tt === 'room' ? {type:'room', roomId:tv} : {type:'common', part:tv}; const propId = tt === 'room' ? propOfRoom(tv).id : (S.propId || 'p1');
+    const w = {id:`W-2026-${String(++uid).padStart(3,'0')}`, propId, target, kind, title:f.querySelector('#nw-title').value.trim() || '工事', stage:0, vendor:f.querySelector('#nw-vendor').value, cost:0, date:TODAY.toISOString().slice(0,10), photos:{before:[],during:[],after:[]}, quotes:[], log:[[TODAY.toISOString().slice(0,10),'登録しました']]};
+    works.push(w); closeLayer(); pushSync(`${w.id}_${w.title}（フォルダ作成）`, tt==='room'?'001.専有部 / … / 02.工事':`002.共用部 / ${tv}`); go({view:'work', workId:w.id}); toast(`工事番号 ${w.id} で登録しました`);
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $layer.innerHTML){ closeLayer(); U = null; } });
+
+seedPhotos();
+render();
+})();
+</script>
+</body>
+</html>
