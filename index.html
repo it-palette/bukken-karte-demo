@@ -1,9 +1,3 @@
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex">
 <title>物件カルテ デモ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,6 +59,17 @@ main{padding:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(saf
 .card h3{font-size:13px;margin:0;font-weight:700}
 .row{display:flex;align-items:center;gap:12px;min-height:48px;min-width:0}
 .row + .row{border-top:1px solid var(--line)}
+[hidden]{display:none !important}
+.grp{display:flex;flex-direction:column}
+.grp > summary, .sec > summary{display:flex;align-items:center;gap:8px;padding:8px 2px;min-height:44px;cursor:pointer;list-style:none}
+.sec > summary{padding:0;min-height:32px}
+.grp > summary::-webkit-details-marker, .sec > summary::-webkit-details-marker{display:none}
+.caret{color:var(--muted);transition:transform .15s;flex:none}
+details:not([open]) > summary .caret{transform:rotate(-90deg)}
+.sec-body{display:flex;flex-direction:column;gap:0;margin-top:6px}
+.grp-body{display:flex;flex-direction:column;gap:10px}
+.tick{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:none;display:grid;place-items:center;flex:none;color:transparent;font-weight:700;font-size:14px;padding:0}
+.tick[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
 .row .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .row .t{font-size:14px;font-weight:500;overflow-wrap:anywhere}
 .row .s{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
@@ -148,8 +153,6 @@ button.row,a.row{width:100%;border:0;background:transparent;text-align:left;padd
 .perm{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:6px 4px;font-size:11.5px;align-items:center}
 .perm b{text-align:center}.perm span:not(:first-child){text-align:center}
 </style>
-</head>
-<body>
 
 <div class="app" id="app"></div>
 <div id="layer"></div>
@@ -236,9 +239,28 @@ function mkRoom(no, kind, i, opts){
   return room;
 }
 
+/* 物件ごとの「自分の立場」 */
+const MY_CO = '架空リフォーム（自社）';
+const STANCE = {owner:{label:'自社所有', cls:'c-ok'}, manager:{label:'管理受託', cls:'c-acc'}, contractor:{label:'業者（工事・BM）', cls:'c-long'}};
+const stanceOf = p => (p && p.stance) || 'owner';
+const isCon = p => stanceOf(p) === 'contractor';
+const mine = x => x.vendor === MY_CO;
+const mkMin = contact => ({id:nid('t'), name:'', minimal:true, current:true, contact: contact || '', start:'', end:'', docs:[], ids:[]});
+
+/* 施主マスタ（物件の持ち主・発注元）。同じ施主の物件をまとめて表示できる */
+const CLIENTS = [
+  {id:'c0', name:'自社', kind:'自社所有', tel:''},
+  {id:'c1', name:'学校法人 架空みどり学園', kind:'オーナー直 ・ 施設', person:'事務長 小林 様', tel:'03-0000-2020'},
+  {id:'c2', name:'架空ハウジング管理 株式会社', kind:'管理会社（元請け）', person:'担当 上田 様', tel:'03-0000-1014'},
+  {id:'c3', name:'株式会社 サンプルベーカリー', kind:'オーナー直 ・ 店舗', person:'店長 中野 様', tel:'03-0000-3030'},
+];
+const REL = {own:'自社所有', manager:'管理受託', direct:'オーナー直', pm:'管理会社の下請け'};
+const relOf = p => isCon(p) ? (p.via === 'pm' ? 'pm' : 'direct') : stanceOf(p) === 'manager' ? 'manager' : 'own';
+const clientOfP = p => CLIENTS.find(c => c.id === p.clientId) || CLIENTS[0];
+
 const props = [];
 (function seed(){
-  const p1 = {id:'p1', name:'メゾン青葉台', addr:'東京都架空区青葉台1-2-3', spec:'RC造 8階建 ・ 2008年築', mode:'team', hue:212, rooms:[]};
+  const p1 = {id:'p1', name:'メゾン青葉台', addr:'東京都架空区青葉台1-2-3', spec:'RC造 8階建 ・ 2008年築', btype:'rental', clientId:'c0', mode:'team', hue:212, rooms:[]};
   let i = 0;
   for (const f of [4,3,2]) for (const n of [1,2,3]){
     const no = `${f}0${n}`; i++;
@@ -257,11 +279,20 @@ const props = [];
     else p1.rooms.push(mkRoom(no, '住居', i));
   }
   p1.rooms.push(mkRoom('101', '事務所・店舗', 3, {name:'株式会社 サンプル珈琲', start:'2023-04-01', end:'2028-03-31'}));
-  const p2 = {id:'p2', name:'グランシエル桜町', addr:'東京都架空市桜町4-5', spec:'RC造 5階建 ・ 2015年築', mode:'team', hue:150, rooms:[]};
-  ['201','202','301','302'].forEach((no, k) => p2.rooms.push(mkRoom(no, '住居', k+7)));
-  const p3 = {id:'p3', name:'コーポ緑ヶ丘', addr:'神奈川県架空市緑ヶ丘7-8', spec:'木造 2階建 ・ 1999年築', mode:'personal', hue:30, rooms:[]};
-  ['101','102','201','202'].forEach((no, k) => p3.rooms.push(mkRoom(no, '住居', k+11, {vacant: no==='202'})));
-  props.push(p1, p2, p3);
+  p1.stance = 'owner';
+  const p4 = {id:'p4', name:'架空みどり幼稚園', addr:'東京都架空市柳町2-9', spec:'RC造 2階建 ・ 1995年築', btype:'facility', clientId:'c1', mode:'personal', stance:'contractor', via:'owner', ownerName:'学校法人 架空みどり学園',
+    contact:{name:'事務長 小林 様', tel:'03-0000-2020', note:'平日の下見は14時以降なら可'}, closed:'土日祝 ・ 冬休み 12/24〜1/7 ・ 春休み 3/21〜4/6', safety:'園児の動線と作業場所を養生で区切る。資材の搬入は園庭側を使わない。粉じん・においの出る作業は休園日に。', hue:330, rooms:[]};
+  [['ひまわり組（保育室）','1階',[['床','2014年 クッションフロア'],['エアコン','2019年設置']]],['さくら組（保育室）','1階',[['床','2008年 フローリング ・ 傷み多め'],['エアコン','2019年設置']]],['遊戯室','2階',[['床','2010年 体育館用フローリング'],['照明','2021年 LED化']]],['職員室','1階',[]],['トイレ（1階）','1階',[['便器','幼児用 6台 ・ 2012年交換']]],['調理室','1階',[['給湯器','2011年設置 ・ 15年経過']]],['園庭','屋外',[['遊具','2018年 点検・塗装']]]]
+    .forEach(([no, fl, eq]) => p4.rooms.push({id:nid('r'), no, kind:'エリア', floor:fl, layout:'—', area:'—', tenancies:[], equip:eq, vacant:false}));
+  const p5 = {id:'p5', name:'サンライズ北町', addr:'東京都架空市北町6-1', spec:'RC造 4階建 ・ 2011年築', mode:'personal', btype:'rental', clientId:'c2', stance:'contractor', via:'pm', prime:'架空ハウジング管理 株式会社', hue:45, rooms:[]};
+  ['101','102','201','202','301','302'].forEach((no, k) => { const r = mkRoom(no, '住居', k+30, {vacant:true}); if (no !== '302'){ r.vacant = false; r.tenancies = [mkMin('管理会社 経由（架空ハウジング管理）')]; } p5.rooms.push(r); });
+  const p6 = {id:'p6', name:'架空ベーカリー 東町店', addr:'東京都架空市東町3-1 架空ビル1階', spec:'S造 3階建の1階 ・ 店舗', btype:'shop', clientId:'c3', mode:'personal', stance:'contractor', via:'owner', ownerName:'株式会社 サンプルベーカリー', hue:20, rooms:[]};
+  p6.rooms.push({id:nid('r'), no:'101', kind:'事務所・店舗', layout:'店舗', area:68.2, equip:[['厨房排気ダクト','2019年 清掃'],['床','2017年 長尺シート']], vacant:false,
+    tenancies:[Object.assign(mkMin('店長 中野 様（営業時間外に連絡）'), {corp:'株式会社 サンプルベーカリー', hours:'7:00〜19:00 ・ 定休日 水曜'})]});
+  const p7 = {id:'p7', name:'架空みどり保育園', addr:'東京都架空市柳町3-4', spec:'S造 2階建 ・ 2016年築', btype:'facility', clientId:'c1', mode:'personal', stance:'contractor', via:'owner', ownerName:'学校法人 架空みどり学園',
+    contact:{name:'事務長 小林 様', tel:'03-0000-2020', note:'みどり幼稚園と同じ担当者'}, closed:'日祝 ・ 年末年始 12/29〜1/3', safety:'0〜2歳児がいるため、工事は日曜・年末年始のみ。においの出る材料は使わない。', hue:300, rooms:[]};
+  ['0歳児室','1・2歳児室','調乳室','園庭'].forEach(no => p7.rooms.push({id:nid('r'), no, kind:'エリア', floor: no==='園庭'?'屋外':'1階', layout:'—', area:'—', tenancies:[], equip:[], vacant:false}));
+  props.push(p1, p4, p7, p5, p6);
 })();
 
 const room301 = props[0].rooms.find(r => r.no === '301');
@@ -275,6 +306,30 @@ const works = [
   {id:'W-2026-030', propId:'p1', target:{type:'common', part:'給排水・受水槽'}, kind:'spot', title:'排水管高圧洗浄', stage:1, vendor:'架空建装', cost:165000, date:'2026-11-28', photos:{before:[],during:[],after:[]}, quotes:[], log:[['2026-11-28','発注済み。12/10施工予定']]},
   {id:'W-2026-025', propId:'p1', target:{type:'common', part:'エレベーター'}, kind:'long', title:'エレベーター リニューアル検討', stage:0, vendor:'', cost:0, date:'2026-09-01', photos:{before:[],during:[],after:[]}, quotes:[], log:[['2026-09-01','保守会社から2030年目安の提案']]},
   {id:'W-2024-040', propId:'p1', target:{type:'room', roomId: room301.id}, kind:'spot', title:'退去後原状回復（クロス全面）', stage:2, vendor:'架空内装', cost:186000, date:'2024-12-10', photos:{before:[],during:[],after:[]}, quotes:[], log:[]},
+];
+/* 業者の立場の物件（自社が元請け）。subs = 下請け（社内用・オーナーには非表示） */
+const p4r = no => props.find(p => p.id === 'p4').rooms.find(r => r.no === no).id;
+const p6r = () => props.find(p => p.id === 'p6').rooms[0].id;
+const sd = (type, title, date, amount) => ({id:nid('sd'), type, title, date, amount: amount || 0, toOwner:false});
+works.push(
+  {id:'W-2026-033', propId:'p4', target:{type:'room', roomId:p4r('調理室')}, kind:'spot', title:'調理室 給湯器の交換', stage:0, vendor:MY_CO, cost:0, date:'2026-12-01', due:'2026-12-09', photos:{before:[],during:[],after:[]}, quotes:[], subs:[], log:[['2026-12-01','事務長 小林様からご依頼。冬休み中の交換で調整中']]},
+  {id:'W-2026-031', propId:'p4', target:{type:'room', roomId:p4r('さくら組（保育室）')}, kind:'spot', title:'さくら組 床の張替（冬休み施工）', stage:1, vendor:MY_CO, cost:240000, date:'2026-11-25', due:'2026-12-12', photos:{before:[],during:[],after:[]}, quotes:[],
+    subs:[{vendor:'架空内装工業', scope:'床材の張替', docs:[sd('見積書','床張替 見積書（下請け）','2026-11-22',168000), sd('写真','着工前 床の状況（下請け撮影）','2026-12-01'), sd('報告書','現地確認 報告（下請け）','2026-12-01')]}],
+    log:[['2026-11-25','発注を受けました。12/26〜12/28（冬休み中）に施工予定']]},
+  {id:'W-2026-027', propId:'p4', target:{type:'common', part:'外壁・屋上防水'}, kind:'long', title:'外壁塗装の見積づくり', stage:1, vendor:MY_CO, cost:1850000, date:'2026-11-10', due:'2026-12-20', photos:{before:[],during:[],after:[]}, quotes:[],
+    subs:[{vendor:'架空塗装', scope:'外壁塗装', docs:[sd('見積書','外壁塗装 見積書（下請け）','2026-11-28',1180000)]}, {vendor:'架空足場', scope:'仮設足場', docs:[sd('見積書','足場 見積書（下請け）','2026-11-26',320000)]}],
+    log:[['2026-11-10','現地調査。学園様向けの見積を作成中（夏休み施工の想定）']]},
+  {id:'W-2026-036', propId:'p6', target:{type:'room', roomId:p6r()}, kind:'spot', title:'厨房排気ダクトの清掃', stage:0, vendor:MY_CO, koji:'B工事（テナント負担 ・ 指定業者として施工）', cost:0, date:'2026-12-01', due:'2026-12-16', photos:{before:[],during:[],after:[]}, quotes:[], subs:[], log:[['2026-12-01','店長 中野様からご依頼。定休日（水曜）に作業予定']]},
+  {id:'W-2026-020', propId:'p7', target:{type:'common', part:'電気・照明'}, kind:'spot', title:'保育室 照明のLED化', stage:2, vendor:MY_CO, cost:286000, date:'2026-08-16', photos:{before:[],during:[],after:[]}, quotes:[], subs:[], log:[['2026-08-16','お盆休み中に施工・完了報告を提出']]},
+  {id:'W-2026-035', propId:'p5', target:{type:'common', part:'電気・照明'}, kind:'spot', title:'共用廊下 照明器具の交換', stage:0, vendor:MY_CO, cost:0, date:'2026-11-30', due:'2026-12-16', photos:{before:[],during:[],after:[]}, quotes:[], subs:[], log:[['2026-11-30','管理会社（架空ハウジング管理）からご依頼。見積を管理会社へ提出予定']]},
+);
+const todos = [
+  {id:'td1', text:'保証人の本人確認書類を受け取る', propId:'p1', roomId:room301.id, due:'2026-12-10', done:false},
+  {id:'td2', text:'大規模修繕の見積2社を見比べる', propId:'p1', workId:'W-2026-014', due:'2026-12-15', done:false},
+  {id:'td3', text:'共用廊下の照明器具の型番を現地で確認する', propId:'p5', workId:'W-2026-035', due:'2026-12-08', done:false},
+  {id:'td4', text:'冬休みの施工日を事務長に最終確認する', propId:'p4', roomId:p4r('さくら組（保育室）'), workId:'W-2026-031', due:'2026-12-04', done:false},
+  {id:'td5', text:'年末のごあいさつ状を準備する', due:'2026-12-25', done:false},
+  {id:'td6', text:'消防設備点検の日程を業者と調整する', propId:'p1', due:'2026-11-28', done:true},
 ];
 /* pre-filled photo sets for the demo */
 function seedPhotos(){
@@ -329,11 +384,14 @@ const INSP_CATALOG = [
   {name:'外壁打診調査', detail:'外壁タイルの全面打診（特定建築物は10年ごと）', cycle:'10年に1回', legal:true},
 ];
 const CYCLES = ['月1回','年1回','年2回','年4回','3年に1回','週2回（月次報告）','10年に1回','その他'];
+/* 業者として BM（清掃・点検）を請けている物件。自社担当の項目だけが「やること」に出る */
 inspections.push(
-  mkInsp('p2','消防設備点検',{vendor:'架空防災 株式会社', contract:'BM契約書（建物維持管理）', last:'2026-09-02', next:'2027-03-01', reports:[rep('2026-09-02','機器点検 報告書',6)]}),
-  mkInsp('p2','エレベーター保守点検',{vendor:'架空昇降機 株式会社', contract:'エレベーター保守契約', last:'2026-11-20', next:'2026-12-18', frequent:true, reports:[rep('2026-11-20','11月 保守点検報告',2)]}),
-  mkInsp('p2','日常清掃',{vendor:'架空クリーン', contract:'BM契約書（建物維持管理）', last:'2026-11-30', next:'2026-12-31', frequent:true, reports:[rep('2026-11-30','11月 日常清掃報告',3)]}),
-  mkInsp('p3','消防設備点検',{vendor:'架空防災 株式会社', contract:'個別契約', last:'2026-07-11', next:'2027-01-10', reports:[rep('2026-07-11','機器点検 報告書',4)]})
+  mkInsp('p4','消防設備点検',{vendor:'架空防災 株式会社', contract:'個別契約', last:'2026-10-08', next:'2027-04-07'}),
+  mkInsp('p5','日常清掃',{vendor:MY_CO, contract:'BM業務委託契約（清掃）', last:'2026-11-30', next:'2026-12-31', frequent:true, reports:[rep('2026-11-30','11月 日常清掃報告',3)], subs:[]}),
+  mkInsp('p5','定期清掃',{vendor:MY_CO, contract:'BM業務委託契約（清掃）', last:'2026-09-14', next:'2026-12-14', reports:[rep('2026-09-14','定期清掃 作業報告書（写真付き）',6)],
+    subs:[{vendor:'架空美装', scope:'機械洗浄・ワックス', docs:[sd('見積書','年間 定期清掃 見積書（下請け）','2026-04-01',96000), sd('報告書','9月 定期清掃 作業報告（下請け）','2026-09-14'), sd('写真','9月 定期清掃 作業写真（下請け撮影）','2026-09-14')]}]}),
+  mkInsp('p5','植栽管理',{vendor:MY_CO, contract:'BM業務委託契約（清掃）', last:'2026-06-05', next:'2027-06-04', subs:[]}),
+  mkInsp('p5','消防設備点検',{vendor:'架空防災 株式会社', contract:'個別契約', last:'2026-06-20', next:'2026-12-22'}),
 );
 /* vendor master shared across properties; requests are linked from contracts, inspections and works */
 const VENDORS = [
@@ -347,18 +405,24 @@ const VENDORS = [
   {id:'v7', name:'架空建築事務所', kind:'法定検査・調査', person:'担当 野口', tel:'03-0000-7777', mail:'', contracts:[]},
   {id:'v8', name:'架空建装', kind:'建築・修繕工事', person:'担当 坂本', tel:'03-0000-8888', mail:'', contracts:[]},
   {id:'v9', name:'架空内装', kind:'内装・原状回復', person:'担当 今井', tel:'03-0000-9999', mail:'', contracts:[]},
+  {id:'v10', name:'架空内装工業', kind:'内装（自社の下請け）', person:'担当 松田', tel:'03-0000-1010', mail:'', contracts:[], sub:true},
+  {id:'v11', name:'架空塗装', kind:'塗装（自社の下請け）', person:'担当 岡本', tel:'03-0000-1011', mail:'', contracts:[], sub:true},
+  {id:'v12', name:'架空足場', kind:'仮設足場（自社の下請け）', person:'担当 石井', tel:'03-0000-1012', mail:'', contracts:[], sub:true},
+  {id:'v14', name:'架空ハウジング管理 株式会社', kind:'管理会社（自社の元請け）', person:'担当 上田', tel:'03-0000-1014', mail:'bm@example.jp', contracts:[{propId:'p5', title:'BM業務委託契約（清掃）・工事基本契約', period:'2025/04〜（1年ごと自動更新）', fee:'清掃 月額 48,000円 ・ 工事は都度見積'}]},
+  {id:'v13', name:'架空美装', kind:'清掃（自社の下請け）', person:'担当 藤井', tel:'03-0000-1013', mail:'', contracts:[], sub:true},
 ];
 const vkey = n => String(n||'').replace(/\s*(株式会社|（株）|\(株\))\s*/g,'').trim();
-function vendorOf(name){ const k = vkey(name); if (!k || k === '未定') return null; let v = VENDORS.find(v => vkey(v.name) === k); if (!v){ v = {id:nid('v'), name, kind:'その他', person:'', tel:'未登録', mail:'', contracts:[]}; VENDORS.push(v); } return v; }
+function vendorOf(name){ const k = vkey(name); if (!k || k === '未定' || k === vkey(MY_CO)) return null; let v = VENDORS.find(v => vkey(v.name) === k); if (!v){ v = {id:nid('v'), name, kind:'その他', person:'', tel:'未登録', mail:'', contracts:[]}; VENDORS.push(v); } return v; }
+const hasSub = (x, k) => (x.subs || []).some(s => vkey(s.vendor) === k);
 function vendorUse(v, propId){
   const k = vkey(v.name), inP = x => !propId || x.propId === propId;
-  return {contracts: v.contracts.filter(inP), insps: inspections.filter(x => vkey(x.vendor) === k && inP(x)), works: works.filter(w => vkey(w.vendor) === k && inP(w))};
+  return {contracts: v.contracts.filter(inP), insps: inspections.filter(x => (vkey(x.vendor) === k || hasSub(x, k)) && inP(x)), works: works.filter(w => (vkey(w.vendor) === k || hasSub(w, k)) && inP(w))};
 }
 const vlink = name => { const v = vendorOf(name); return v ? `<button class="row" data-act="open-vendor" data-id="${v.id}" style="border-top:1px solid var(--line)"><span class="ico c-gray">業</span><span class="grow"><span class="t">${esc(v.name)}</span><span class="s">${esc(v.kind)} ・ この業者に依頼していることを見る</span></span>${I.chev}</button>` : ''; };
 const members = [
   {id:'m1', name:'田中 誠（あなた）', role:'admin', scope:'全物件', you:true},
   {id:'m2', name:'木村 直子', role:'admin', scope:'全物件'},
-  {id:'m3', name:'森 健一 様（オーナー）', role:'viewer', scope:'メゾン青葉台のみ'},
+  {id:'m3', name:'森 由紀子 様（ご家族）', role:'viewer', scope:'メゾン青葉台のみ'},
   {id:'m4', name:'青木 税理士事務所', role:'viewer', scope:'出納関係のみ'},
   {id:'m5', name:'架空建装 株式会社', role:'vendor', scope:'担当工事のみ（2件）'},
 ];
@@ -401,11 +465,14 @@ const kindChip = w => w.kind === 'long' ? '<span class="chip c-long">中長期</
 const stageName = w => (w.kind === 'long' ? LONG_STAGES : SPOT_STAGES)[w.stage];
 const isDone = w => w.stage === (w.kind === 'long' ? LONG_STAGES : SPOT_STAGES).length - 1;
 const stageChip = w => isDone(w) ? '<span class="chip c-ok">完了</span>' : `<span class="chip c-warn">${esc(stageName(w))}</span>`;
-const targetLabel = w => w.target.type === 'common' ? `共用部 ・ ${w.target.part}` : `専有部 ・ ${(props.flatMap(p=>p.rooms).find(r=>r.id===w.target.roomId)||{}).no}号室`;
+const unitName = r => r.kind === 'エリア' ? r.no : `${r.no}号室`;
+const targetLabel = w => { if (w.target.type === 'common') return `共用部 ・ ${w.target.part}`; const r = props.flatMap(p=>p.rooms).find(r=>r.id===w.target.roomId) || {no:'?'}; return r.kind === 'エリア' ? `エリア ・ ${r.no}` : `専有部 ・ ${r.no}号室`; };
 const photoCount = w => w.photos.before.length + w.photos.during.length + w.photos.after.length;
 
 function roomFlags(r){
-  const t = r.tenancies.find(t => t.current); if (!t) return {};
+  const t = r.tenancies.find(t => t.current);
+  if (isCon(propOfRoom(r.id))) return {minimal:true, tenant:t}; /* 業者の立場：入居者の書類・更新は扱わない */
+  if (!t) return {};
   const d = daysTo(t.end);
   const missingDoc = REQUIRED.some(x => !t.docs.some(dd => dd.type === x));
   const missingId = t.ids.some(i => !i.imgs.length);
@@ -436,35 +503,202 @@ function nav(){
   </nav>`;
 }
 
+/* 立場・提出先・やること */
+const clientOf = p => p.via === 'pm' ? vkey(p.prime) : p.btype === 'facility' ? '施主' : 'オーナー';
+const stanceChip = p => isCon(p)
+  ? `<span class="chip c-long">業者 ・ ${p.via==='pm'?'管理会社の下請け':'オーナー直'}</span><span class="chip c-gray">${inspections.some(x=>x.propId===p.id&&mine(x))?'工事＋BM':'工事のみ'}</span>`
+  : `<span class="chip ${STANCE[stanceOf(p)].cls}">${STANCE[stanceOf(p)].label}</span>`;
+const md = d => d ? `${+d.slice(5,7)}/${+d.slice(8,10)}` : '';
+function autoTodos(){
+  const out = [];
+  props.filter(isCon).forEach(p => {
+    works.filter(w => w.propId === p.id && mine(w) && !isDone(w)).forEach(w => out.push({auto:'工事', text: w.kind==='spot' && w.stage===0 ? `${w.title}（見積・日程を${clientOf(p)}へ）` : w.title, sub:`${p.name} ・ ${targetLabel(w)} ・ いま「${stageName(w)}」`, due:w.due||'', propId:p.id, act:`data-act="open-work" data-id="${w.id}"`}));
+    inspections.filter(x => x.propId === p.id && mine(x) && x.next && daysTo(x.next) >= 0 && daysTo(x.next) <= 30).forEach(x => out.push({auto:'点検・清掃', text: x.frequent ? `${x.name}の月次報告を${clientOf(p)}へ出す` : `${x.name}を実施して${clientOf(p)}へ報告`, sub:`${p.name} ・ ${x.contract}`, due:x.next, propId:p.id, act:`data-act="open-insp" data-id="${x.id}"`}));
+  });
+  return out;
+}
+const todoLink = td => { const p = props.find(p => p.id === td.propId); if (!p) return ''; const r = td.roomId && p.rooms.find(r => r.id === td.roomId); const w = td.workId && works.find(w => w.id === td.workId);
+  return [p.name, r ? unitName(r) : '', w ? w.title : ''].filter(Boolean).join(' ・ '); };
+function todoRow(td){
+  if (td.auto) return `<button class="row" ${td.act}><span class="ico c-long" style="font-size:11px">${td.auto==='工事'?'工':'点'}</span><span class="grow"><span class="t">${esc(td.text)}</span><span class="s">${td.due?md(td.due)+'まで ・ ':''}${esc(td.sub)} ・ 担当分を自動で表示</span></span>${I.chev}</button>`;
+  const link = todoLink(td);
+  return `<div class="row"><button class="tick" data-act="todo-toggle" data-id="${td.id}" aria-pressed="${td.done}" aria-label="${esc(td.text)}を${td.done?'未完了に戻す':'完了にする'}">✓</button>
+    <button class="grow" data-act="todo-open" data-id="${td.id}" style="text-align:left;color:inherit;background:none;border:0;padding:0" ${link?'':'disabled'}><span class="t" style="${td.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(td.text)}</span><span class="s">${td.due?md(td.due)+'まで':'期限なし'}${link?' ・ '+esc(link):''}</span></button>${link&&!td.done?I.chev:''}</div>`;
+}
+function todoBlock(fn, pre, title){
+  const own = todos.filter(t => !t.done && fn(t));
+  if (S.role === 'vendor') return '';
+  return `<section class="card" style="gap:0"><div class="between" style="padding-bottom:4px"><h3>${title}</h3><button class="btn sm ghost" data-act="todo-new" data-pre="${pre}">＋ 追加</button></div>${own.map(todoRow).join('') || '<span class="xs muted" style="padding:4px 0 8px">いまはありません</span>'}</section>`;
+}
+/* 開閉の状態：デモではこのブラウザに保存（本番はGoogleログインのアカウントに保存） */
+const UI = (() => { try { return Object.assign({closed:{}}, JSON.parse(localStorage.getItem('bukken-karte-ui') || '{}')); } catch(e){ return {closed:{}}; } })();
+function saveUI(){ try { localStorage.setItem('bukken-karte-ui', JSON.stringify(UI)); } catch(e){} }
+const CARET = '<svg class="caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const fsec = (key, title, chip, inner) => `<details class="card sec" data-key="${key}" ${UI.closed[key] ? '' : 'open'}><summary><h2 style="flex:1">${title}</h2>${chip}${CARET}</summary><div class="sec-body">${inner}</div></details>`;
+function propCard(p){ const occ = p.rooms.filter(r=>!r.vacant).length;
+      const n = isCon(p) ? works.filter(w=>w.propId===p.id&&mine(w)&&!isDone(w)).length : p.rooms.reduce((a,r)=>a+(roomFlags(r).renew!=null||roomFlags(r).missing?1:0),0);
+      return `<button class="prop" data-act="open-prop" data-id="${p.id}"><span class="pic" style="background:hsl(${p.hue} 40% 88%);color:hsl(${p.hue} 50% 32%)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/></svg></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font-size:16px;font-weight:700">${esc(p.name)}</span><span class="xs muted">${esc(p.addr)} ・ ${p.rooms.length}区画${p.via==='pm'?` ・ 元請：${esc(vkey(p.prime))}`:''}</span>
+        <span class="chips">${stanceChip(p)}${p.mode==='team'?'<span class="chip c-acc">チーム</span>':'<span class="chip c-gray">個人</span>'}${isCon(p)?'':`<span class="chip c-ok">入居率 ${Math.round(occ/Math.max(1,p.rooms.length)*100)}%</span>`}${n?`<span class="chip c-acc">${isCon(p)?'進行中の工事':'お知らせ'} ${n}</span>`:''}${p.handover?`<span class="chip c-acc">${p.handover.status==='招待中'?'オーナー招待中':'引き渡し済み'}</span>`:''}</span></span></button>`; }
+function propGroups(list){
+  const by = UI.groupBy || 'rel';
+  const toggle = `<div class="chips" role="group" aria-label="並べ方"><span class="xs muted">並べ方</span>${[['rel','立場別'],['client','施主別']].map(([k,l]) => `<button class="pill" data-act="group-by" data-v="${k}" aria-pressed="${by===k}">${l}</button>`).join('')}</div>`;
+  let groups;
+  const closed = UI.closed;
+  const grp = (key, head, ps) => `<details class="grp" data-key="${key}" ${closed[key] ? '' : 'open'}><summary><span style="flex:1;min-width:0;display:flex;flex-direction:column">${head}</span><span class="chip c-gray">${ps.length}件</span><svg class="caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body">${ps.map(propCard).join('')}</div></details>`;
+  if (by === 'client') groups = CLIENTS.map(c => ({c, ps: list.filter(p => clientOfP(p) === c)})).filter(g => g.ps.length).map(g => grp('c:' + g.c.id, `<b style="font-size:14.5px">${esc(g.c.name)}</b><span class="xs muted">${esc(g.c.kind)}${g.c.person ? ' ・ ' + esc(g.c.person) : ''}${g.c.tel ? ' ・ ' + esc(g.c.tel) : ''}</span>`, g.ps));
+  else groups = Object.keys(REL).map(k => ({k, ps: list.filter(p => relOf(p) === k)})).filter(g => g.ps.length).map(g => grp('r:' + g.k, `<b style="font-size:14.5px">${REL[g.k]}</b>`, g.ps));
+  return toggle + groups.join('');
+}
 function vHome(){
   if (S.role === 'vendor') return header({title:'担当工事', kicker:'物件カルテ ・ 架空建装 株式会社', brand:true}) + `<main>
     <div class="notice">業者ロールでは、担当になっている工事だけが表示されます。入居者情報・契約書類・他の工事は見えません。</div>
     ${vendorWorks().map(workCard).join('')}
     <p class="demo-note">工事を開いて「写真を報告」から写真をアップロードできます。</p></main>`;
+  const sf = S.relFilter || 'all';
+  const inF = p => sf === 'all' || relOf(p) === sf;
   const asks = [], reports = [];
-  props.forEach(p => p.rooms.forEach(r => { const f = roomFlags(r); const go = `data-act="open-room" data-id="${r.id}"`;
-    if (f.renew != null && f.teiki) asks.push({ico:'満', cls:'c-warn', t:`定期借家の期間満了まで${f.renew}日`, s:`${p.name} ${r.no}号室 ・ 再契約するか決めておくと安心です`, act:go});
-    if (f.renew != null && !f.teiki) reports.push({ico:'更', cls:'c-acc', t:`${fmt(f.tenant.end)}に自動更新の予定`, s:`${p.name} ${r.no}号室 ${f.tenant.name} 様（普通借家）`, act:go});
-    if (f.missingId && canEdit()) reports.push({ico:'保', cls:'c-gray', t:'本人確認書類が未保管', s:`${p.name} ${r.no}号室 ・ 手元にあれば撮影して保管できます`, act:go}); }));
-  inspections.filter(x => !x.frequent && daysTo(x.next) >= 0 && daysTo(x.next) <= 30).forEach(x => reports.push({ico:'点', cls:'c-teal', t:`${fmt(x.next).slice(5)}に${x.name}の予定です`, s:`${props.find(p=>p.id===x.propId).name} ・ ${x.vendor}が実施し、報告書はここに届きます`, act:`data-act="open-insp" data-id="${x.id}"`}));
-  works.filter(w => w.kind === 'long' && w.stage === 2).forEach(w => asks.push({ico:'見', cls:'c-long', t:'見積が届いています', s:`${w.title} ・ 進めるか決めてください`, act:`data-act="open-work" data-id="${w.id}"`}));
-  const list = (xs, ask) => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}${ask?' <span class="chip c-warn" style="font-size:10px;vertical-align:2px">ご判断ください</span>':''}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
-  return header({title:'物件一覧', kicker:'物件カルテ', brand:true}) + `<main>
-    ${asks.length ? `<section class="card" aria-label="お知らせ"><div class="between"><h2>お知らせ</h2><span class="chip c-warn">${asks.length}件</span></div>${list(asks, true)}</section>` : ''}
-    <section class="card" aria-label="報告事項"><div class="between"><h2>報告事項</h2><span class="chip c-acc">${reports.length}件</span></div><span class="xs muted" style="margin-top:-6px">知っておいてほしいお知らせです。特に対応は必要ありません。</span>
-      ${list(reports) || '<p class="empty">新しいお知らせはありません</p>'}</section>
-    <div class="between"><span class="label">管理物件 ${props.length}棟</span>${canEdit()?'<button class="btn sm ghost" data-act="nav" data-v="newprop">＋ 物件を追加</button>':''}</div>
-    ${props.map(p => { const occ = p.rooms.filter(r=>!r.vacant).length; const n = p.rooms.reduce((a,r)=>a+(roomFlags(r).renew!=null||roomFlags(r).missing?1:0),0);
-      return `<button class="prop" data-act="open-prop" data-id="${p.id}"><span class="pic" style="background:hsl(${p.hue} 40% 88%);color:hsl(${p.hue} 50% 32%)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/></svg></span>
-        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font-size:16px;font-weight:700">${esc(p.name)}</span><span class="xs muted">${esc(p.addr)} ・ ${p.rooms.length}区画</span>
-        <span class="chips">${p.mode==='team'?'<span class="chip c-acc">チーム</span>':'<span class="chip c-gray">個人</span>'}<span class="chip c-ok">入居率 ${Math.round(occ/p.rooms.length*100)}%</span>${n?`<span class="chip c-acc">お知らせ ${n}</span>`:''}</span></span></button>`; }).join('')}
-    <p class="demo-note">デモ用の架空データです。追加した写真やPDFはこの画面を閉じると消えます。</p>
+  props.filter(inF).forEach(p => {
+    if (isCon(p)){
+      works.filter(w => w.propId === p.id && mine(w) && w.kind === 'spot' && w.stage === 0).forEach(w => asks.push({ico:'依', cls:'c-spot', chip:'ご確認ください', t:'工事のご依頼があります', s:`${p.name} ・ ${w.title} ・ ${p.via==='pm'?`依頼元：${vkey(p.prime)}`:'オーナー様から'}`, act:`data-act="open-work" data-id="${w.id}"`}));
+      if (p.handover && p.handover.status === '招待中') reports.push({ico:'渡', cls:'c-acc', t:`${p.handover.name} 様をオーナーとして招待しています`, s:`${p.name} ・ 承認されると最上位の管理者がオーナーに移ります`, act:`data-act="open-prop" data-id="${p.id}"`});
+      return;
+    }
+    p.rooms.forEach(r => { const f = roomFlags(r); const go = `data-act="open-room" data-id="${r.id}"`;
+      if (f.renew != null && f.teiki) asks.push({ico:'満', cls:'c-warn', t:`定期借家の期間満了まで${f.renew}日`, s:`${p.name} ${r.no}号室 ・ 再契約するか決めておくと安心です`, act:go});
+      if (f.renew != null && !f.teiki) reports.push({ico:'更', cls:'c-acc', t:`${fmt(f.tenant.end)}に自動更新の予定`, s:`${p.name} ${r.no}号室 ${f.tenant.name} 様（普通借家）`, act:go});
+      if (f.missingId && canEdit()) reports.push({ico:'保', cls:'c-gray', t:'本人確認書類が未保管', s:`${p.name} ${r.no}号室 ・ 手元にあれば撮影して保管できます`, act:go}); });
+  });
+  const pOf = id => props.find(p => p.id === id);
+  inspections.filter(x => inF(pOf(x.propId)) && !isCon(pOf(x.propId)) && !x.frequent && daysTo(x.next) >= 0 && daysTo(x.next) <= 30).forEach(x => reports.push({ico:'点', cls:'c-teal', t:`${fmt(x.next).slice(5)}に${x.name}の予定です`, s:`${pOf(x.propId).name} ・ ${x.vendor}が実施し、報告書はここに届きます`, act:`data-act="open-insp" data-id="${x.id}"`}));
+  works.filter(w => inF(pOf(w.propId)) && !isCon(pOf(w.propId)) && w.kind === 'long' && w.stage === 2).forEach(w => asks.push({ico:'見', cls:'c-long', t:'見積が届いています', s:`${w.title} ・ 進めるか決めてください`, act:`data-act="open-work" data-id="${w.id}"`}));
+  const list = (xs, ask) => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}${ask?` <span class="chip c-warn" style="font-size:10px;vertical-align:2px">${a.chip||'ご判断ください'}</span>`:''}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
+  const tdIn = t => !t.propId || inF(pOf(t.propId));
+  const open = [...autoTodos().filter(t => inF(pOf(t.propId))), ...todos.filter(t => !t.done && tdIn(t))].sort((a,b) => (a.due||'9999').localeCompare(b.due||'9999'));
+  const done = todos.filter(t => t.done && tdIn(t));
+  const filters = [['all','すべて'], ...Object.keys(REL).filter(k => props.some(p => relOf(p) === k)).map(k => [k, REL[k]])];
+  const shown = props.filter(inF);
+  return header({title:'ホーム', kicker:'物件カルテ', brand:true}) + `<main>
+    ${filters.length > 2 ? `<div class="chips" role="group" aria-label="立場で絞り込む">${filters.map(([k,l]) => `<button class="pill" data-act="rel-filter" data-v="${k}" aria-pressed="${sf===k}">${esc(l)} ${k==='all'?props.length:props.filter(p=>relOf(p)===k).length}</button>`).join('')}</div>` : ''}
+    ${asks.length ? fsec('s:asks', 'お知らせ', `<span class="chip c-warn">${asks.length}件</span>`, list(asks, true)) : ''}
+    ${fsec('s:todo', 'やること', `<span class="chip c-acc">${open.length}件</span>`, `<span class="xs muted" style="padding-bottom:6px">自分用のメモです。物件・部屋・工事に紐づけておけます。業者として担当している工事・点検・清掃は自動で並びます。</span>
+      ${open.slice(0, S.todoAll ? 99 : 5).map(todoRow).join('') || '<p class="empty">いまやることはありません</p>'}
+      <div class="chips" style="margin-top:8px">${open.length > 5 ? `<button class="btn sm ghost" data-act="todo-all">${S.todoAll ? '5件だけ表示' : `残り ${open.length - 5}件を見る`}</button>` : ''}<button class="btn sm ghost" data-act="todo-new" data-pre="">＋ やることを追加</button>${done.length ? `<button class="btn sm ghost" data-act="todo-showdone">${S.showDone?'完了したものを閉じる':`完了したもの ${done.length}件`}</button>` : ''}</div>${S.showDone ? done.map(todoRow).join('') : ''}`)}
+    ${fsec('s:reports', '報告事項', `<span class="chip c-acc">${reports.length}件</span>`, `<span class="xs muted">知っておいてほしいお知らせです。特に対応は必要ありません。</span>
+      ${list(reports) || '<p class="empty">新しいお知らせはありません</p>'}`)}
+    <div class="between"><span class="label">担当物件 ${shown.length}件</span>${canEdit()?'<button class="btn sm ghost" data-act="nav" data-v="newprop">＋ 物件を追加</button>':''}</div>
+    ${propGroups(shown)}
+    <p class="demo-note">デモ用の架空データです。物件ごとに立場が違う例として、自社所有の賃貸（メゾン青葉台）、オーナー直の施設（同じ学校法人の幼稚園・保育園）と店舗（ベーカリー）、管理会社の下請けで工事＋清掃（サンライズ北町）を入れています。<br>お知らせ・やること・物件のまとまりの開閉は、このブラウザに保存されます。本番ではGoogleアカウントでログインし、自分が作った物件・やること・表示の設定がどの端末でも同じように出る想定です。</p>
   </main>`;
+}
+
+const BTYPE = {rental:'賃貸住宅', shop:'店舗・事務所', facility:'施設（幼稚園・保育園など）', unit:'区分マンションの1室'};
+const kv = (k, v) => `<span class="kv"><span>${k}</span><span>${v}</span></span>`;
+function propInfoCard(p){
+  const unitNote = p.btype === 'unit' ? '<div class="notice">区分マンションの1室です。廊下・外壁・配管の縦管などの共用部は管理組合の管轄なので、工事の前に管理組合（管理会社）への工事申請が必要です。</div>' : '';
+  if (!isCon(p)) return unitNote ? `<section class="card">${unitNote}</section>` : '';
+  const pm = p.via === 'pm';
+  return `<section class="card" style="gap:8px"><div class="between"><h3>受け方と提出先</h3><span class="chips">${stanceChip(p)}</span></div>
+    <div class="grid2">${kv('受け方', pm ? '管理会社の下請け' : 'オーナー直')}${kv('依頼元・提出先', esc(pm ? vkey(p.prime) + '（元請）' : (p.ownerName || '未登録')))}${kv('建物の種類', BTYPE[p.btype] || '賃貸住宅')}${kv('現場の連絡先', esc(p.contact ? `${p.contact.name} ${p.contact.tel}` : pm ? '管理会社 経由' : (p.ownerTel || '部屋ごとに登録')))}${p.closed ? kv('工事できる日', esc('休園日：' + p.closed)) : ''}${p.contact && p.contact.note ? kv('下見', esc(p.contact.note)) : ''}</div>
+    <span class="small muted">${pm ? `見積・完了報告・点検/清掃の報告は${esc(vkey(p.prime))}へ提出します。オーナーの連絡先は持たず、オーナーや入居者とのやり取りは管理会社が行います。` : `見積・完了報告は${esc(p.ownerName || 'オーナー')}様へ直接提出します。`}</span>
+    ${pm ? vlink(p.prime) : ''}
+    ${p.safety ? `<div class="notice"><b>安全への配慮</b><br>${esc(p.safety)}</div>` : ''}${unitNote}</section>`;
+}
+function handoverCard(p){
+  if (!isCon(p) || p.via === 'pm' || !canEdit()) return '';
+  const h = p.handover, who = p.btype === 'facility' ? '施主' : 'オーナー';
+  if (!h) return `<section class="card" style="gap:8px"><div class="between"><h3>${who}への引き渡し</h3><span class="chip c-long">自社で作成</span></div>
+    <span class="small muted">この物件カルテは自社で作りました。${who}を招待すると、最上位の管理者を${who}に移せます。引き渡した後も、自社は業者として担当の工事・点検の報告を続けられます。入居者の書類などは${who}が登録します。下請けの見積など社内用の書類は引き渡されず、自社の手元に残ります。</span>
+    <button class="btn sm" data-act="handover-open" style="align-self:flex-start">${who}を招待して引き渡す</button></section>`;
+  if (h.status === '招待中') return `<section class="card" style="gap:8px"><div class="between"><h3>${who}への引き渡し</h3><span class="chip c-acc">招待中</span></div>
+    <span class="small muted">${esc(h.name)} 様に招待を送りました。承認されると最上位の管理者が${esc(h.name)} 様に移り、自社は「業者」として残ります。</span>
+    <button class="btn sm ghost" data-act="handover-accept" style="align-self:flex-start">承認されたことにする（デモ）</button></section>`;
+  return `<section class="card" style="gap:6px"><div class="between"><h3>引き渡し済み</h3><span class="chip c-ok">${who}：${esc(h.name)} 様</span></div>
+    <span class="small muted">最上位の管理者は${esc(h.name)} 様です。自社は業者として、担当の工事・点検・清掃の報告を続けられます。社内用（下請け）の書類は自社だけが見られます。</span></section>`;
+}
+function facilityAreas(p){
+  return `<section class="card" style="gap:0"><h3 style="padding-bottom:4px">エリア（教室・園庭など）</h3>
+    ${p.rooms.map(r => { const n = works.filter(w => w.target.roomId === r.id && !isDone(w)).length;
+      return `<button class="row" data-act="open-room" data-id="${r.id}"><span class="ico c-gray" style="font-size:11px">${esc((r.floor||'・').slice(0,2))}</span><span class="grow"><span class="t">${esc(r.no)}</span><span class="s">${esc(r.floor||'')}${r.equip.length ? ' ・ ' + esc(r.equip.map(e => e[0]).join('・')) : ''}</span></span>${n ? `<span class="chip c-warn">工事 ${n}</span>` : ''}${I.chev}</button>`; }).join('')}
+    ${canEdit() ? '<button class="btn sm ghost" data-act="toast" data-v="エリアの追加はデモでは省略しています" style="align-self:flex-start;margin-top:8px">＋ エリアを追加</button>' : ''}</section>`;
+}
+function conRoomBody(r, p){
+  const t = r.tenancies.find(t => t.current);
+  const eq = r.equip.length ? `<section class="card"><h3>設備・状態のメモ</h3><div class="grid2">${r.equip.map(([k,v]) => kv(esc(k), esc(v))).join('')}</div></section>` : '';
+  if (r.kind === 'エリア') return `<section class="card"><div class="between"><h2>${esc(r.no)}</h2><span class="chip c-gray">${esc(r.floor||'')}</span></div>
+    <div class="grid2">${kv('施主の担当者', esc(p.contact ? `${p.contact.name} ${p.contact.tel}` : '未登録'))}${kv('工事できる日', esc(p.closed || '未登録'))}</div>
+    ${p.safety ? `<div class="notice"><b>安全への配慮</b><br>${esc(p.safety)}</div>` : ''}</section>` + eq;
+  const pm = p.via === 'pm', shop = r.kind === '事務所・店舗';
+  return `<section class="card"><div class="between"><h2>${shop ? 'テナント' : '入居状況'}</h2><span class="chip ${r.vacant ? 'c-gray' : 'c-ok'}">${r.vacant ? '空室' : shop ? '営業中' : '入居中'}</span></div>
+    <div class="grid2">${kv('部屋番号', esc(unitName(r)))}${t && t.corp ? kv('テナント', esc(t.corp)) : ''}${t && t.hours ? kv('営業時間', esc(t.hours)) : ''}${kv('立ち会いの連絡先', esc(r.vacant ? '空室のため不要' : (t && t.contact) || '未登録'))}</div>
+    ${canEdit() ? `<div class="btns"><button class="btn sm ghost" data-act="occ-toggle">${r.vacant ? '入居中にする' : '空室にする'}</button>${!r.vacant && !pm ? '<button class="btn sm ghost" data-act="contact-edit">連絡先を変更</button>' : ''}</div>` : ''}
+    <span class="xs muted">${pm ? `管理会社の下請けとして受けている物件です。入居者への連絡は${esc(vkey(p.prime))}を通して行います。入居者の契約書類や本人確認書類は扱いません。` : '業者として受けている物件なので、入居者の情報は工事に必要な分（部屋番号・入居状況・立ち会いの連絡先）だけにしています。契約書類や本人確認書類はオーナーが登録します。'}</span>
+    ${shop ? '<span class="xs muted">店舗は工事区分（A・B・C工事）と、営業時間外・定休日に合わせた日程を工事ごとに記録します。</span>' : ''}</section>` + eq;
+}
+const findSubDoc = id => { for (const x of [...works, ...inspections]) for (const g of (x.subs || [])) { const d = g.docs.find(d => d.id === id); if (d) return {x, g, d}; } };
+const subSrc = d => d.type === '写真' ? sitePhotoCached(d.title, 200) : docThumb(d.title);
+function subBlock(x, ctx){
+  const p = props.find(p => p.id === x.propId);
+  if (!isCon(p) || !mine(x) || !canEdit()) return '';
+  const subs = x.subs || (x.subs = []); const client = clientOf(p);
+  const cost = subs.flatMap(g => g.docs).filter(d => d.type === '見積書').reduce((a, d) => a + d.amount, 0);
+  return `<section class="card" style="gap:8px;border:2px dashed var(--long)"><div class="between"><h3 style="display:flex;align-items:center;gap:6px">${I.lock}下請け（社内用）</h3><span class="chip c-long">${esc(client)}には表示されません</span></div>
+    <span class="xs muted">下請けの見積書・報告書・写真をここに保管します。原価が分かるので、見られるのは自社のメンバーだけです。${esc(client)}に出すのは自社の見積と完了報告です。</span>
+    ${ctx === 'work' && cost ? `<div class="grid3" style="text-align:center">${[[x.cost ? yen(x.cost) : '作成中', `${client}への見積`, 'c-acc'], [yen(cost), '下請けの原価', 'c-gray'], [x.cost ? yen(x.cost - cost) : '—', '差額（粗利）', 'c-ok']].map(([v,l,c]) => `<span class="chip ${c}" style="flex-direction:column;padding:8px 4px;font-weight:500;white-space:normal"><b style="font-size:14px">${v}</b>${l}</span>`).join('')}</div>` : ''}
+    ${subs.map(g => `<div style="display:flex;flex-direction:column"><div class="between" style="padding-top:4px"><span class="small" style="font-weight:700">${esc(g.vendor)}</span><span class="xs muted">${esc(g.scope || '')}</span></div>
+      ${g.docs.map(d => `<div class="row"><button data-act="view-sub" data-id="${d.id}" aria-label="${esc(d.title)}を開く" style="padding:0;border:0;background:none"><img class="thumb" src="${subSrc(d)}" alt=""></button><span class="grow"><span class="t">${esc(d.title)}</span><span class="s">${d.type} ・ ${fmt(d.date)}${d.amount ? ' ・ ' + yen(d.amount) : ''}</span></span>${d.type === '見積書' ? '<span class="chip c-gray">社内のみ</span>' : d.toOwner ? '<span class="chip c-ok">報告に使用済み</span>' : `<button class="btn sm ghost" data-act="sub-to-owner" data-id="${d.id}" style="white-space:nowrap">報告に使う</button>`}</div>`).join('')}
+      ${vlink(g.vendor)}</div>`).join('') || '<p class="empty">下請けはまだ登録されていません</p>'}
+    <span class="xs muted">「報告に使う」を押すと、下請けの名前を外して自社の報告として${esc(client)}向けの写真・報告に加えます。</span>
+    <button class="btn sm ghost" data-act="sub-add" style="align-self:flex-start">＋ 下請けの書類を保管</button></section>`;
+}
+function conWorkCard(w){
+  const p = props.find(p => p.id === w.propId);
+  if (!isCon(p) || !mine(w)) return '';
+  return `<section class="card" style="gap:6px"><div class="between"><h3>自社で請けている工事</h3><span class="chips">${stanceChip(p)}</span></div>
+    <div class="grid2">${kv('依頼元・提出先', esc(p.via === 'pm' ? vkey(p.prime) + '（元請）' : (p.ownerName || 'オーナー')))}${kv(`${clientOf(p)}への見積`, w.cost ? yen(w.cost) : '作成中')}${w.koji ? kv('工事区分', esc(w.koji)) : ''}${p.closed ? kv('工事できる日', esc(p.closed)) : ''}</div>
+    ${p.via === 'pm' ? `<span class="xs muted">見積・完了報告は${esc(vkey(p.prime))}へ提出します。</span>` : ''}</section>`;
+}
+/* sheets */
+function openTodo(pre){
+  const opt = (v, l) => `<option value="${v}" ${v === pre ? 'selected' : ''}>${esc(l)}</option>`;
+  $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="todo" role="dialog" aria-modal="true" aria-label="やることを追加"><div class="grab"></div>
+    <div class="between"><h2 style="margin:0;font-size:17px">やることを追加</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <label class="field">内容<input id="td-text" required placeholder="例：見積書を送る"></label>
+    <label class="field">紐づけ先<select id="td-link">${opt('', '紐づけない')}${props.map(p => `<optgroup label="${esc(p.name)}">${opt('p:' + p.id, p.name + '（物件全体）')}${p.rooms.map(r => opt('r:' + r.id, `${p.name} ${unitName(r)}`)).join('')}</optgroup>`).join('')}<optgroup label="工事">${works.filter(w => !isDone(w)).map(w => opt('w:' + w.id, `${w.id} ${w.title}`)).join('')}</optgroup></select></label>
+    <label class="field">期限<input id="td-due" type="date" value="2026-12-10"></label>
+    <button class="btn" type="submit">追加する</button></form></div>`;
+}
+function openHandover(){
+  const p = prop(), who = p.btype === 'facility' ? '施主' : 'オーナー';
+  $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="handover" role="dialog" aria-modal="true" aria-label="${who}を招待して引き渡す"><div class="grab"></div>
+    <div class="between"><h2 style="margin:0;font-size:17px">${who}を招待して引き渡す</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <label class="field">${who}のお名前<input id="ho-name" required value="${esc(p.ownerName || '')}"></label>
+    <label class="field">メールアドレス<input id="ho-mail" type="email" placeholder="owner@example.com"></label>
+    <div class="card" style="gap:6px;background:var(--sunk);border:0"><b class="small">引き渡すと</b><span class="xs">・最上位の管理者が${who}に移ります<br>・自社は「業者」として残り、担当の工事・点検の報告を続けます<br>・${p.mode === 'team' ? '共有ドライブの管理者を' + who + 'に変更します' : 'ファイル一式を' + who + 'のドライブへ移します'}<br>・下請けの見積など社内用の書類は移さず、自社に残ります</span></div>
+    <button class="btn" type="submit">招待を送る</button></form></div>`;
+}
+function openSubAdd(){
+  const subs = VENDORS.filter(v => v.sub);
+  $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="subadd" role="dialog" aria-modal="true" aria-label="下請けの書類を保管"><div class="grab"></div>
+    <div class="between"><h2 style="margin:0;font-size:17px">下請けの書類を保管</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <label class="field">下請け業者<input id="sa-vendor" required list="sa-list" value="${esc(subs[0].name)}"><datalist id="sa-list">${subs.map(v => `<option value="${esc(v.name)}">`).join('')}</datalist></label>
+    <span class="xs muted">新しい業者名を入れると業者マスタに追加されます。</span>
+    <label class="field">種類<select id="sa-type"><option>見積書</option><option>報告書</option><option>写真</option></select></label>
+    <label class="field">名前<input id="sa-title" required value="追加見積書（下請け）"></label>
+    <label class="field">金額（見積書のとき）<input id="sa-amount" type="number" min="0" value="50000"></label>
+    <button class="btn" type="submit">社内用として保管</button></form></div>`;
+}
+function openContact(){
+  const t = room().tenancies.find(t => t.current);
+  $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="contact" role="dialog" aria-modal="true" aria-label="立ち会いの連絡先"><div class="grab"></div>
+    <div class="between"><h2 style="margin:0;font-size:17px">立ち会いの連絡先</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <label class="field">連絡先（名前・電話・時間帯など）<input id="ct-v" value="${esc(t && t.contact || '')}" placeholder="例：入居者に直接（平日18時以降）"></label>
+    <button class="btn" type="submit">保存する</button></form></div>`;
 }
 
 function vProperty(){
   const p = prop();
-  const tabs = `<div class="tabs" role="tablist">${[['units','専有部（部屋）'],['common','共用部'],['insp','点検・清掃報告'],['vendors','依頼先（業者）'],['docs','建物マスタ・図面'],['works','工事一覧']].map(([k,l]) => `<button role="tab" data-act="ptab" data-v="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs" role="tablist">${[['units', p.btype==='facility'?'エリア':p.btype==='shop'?'区画（テナント）':'専有部（部屋）'],['common','共用部'],['insp','点検・清掃報告'],['vendors','依頼先（業者）'],['docs','建物マスタ・図面'],['works','工事一覧']].map(([k,l]) => `<button role="tab" data-act="ptab" data-v="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (S.ptab === 'units'){
     const kinds = [...new Set(p.rooms.map(r => r.kind))];
@@ -476,7 +710,9 @@ function vProperty(){
       <div class="chips xs muted" style="gap:12px"><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--ok);display:block"></i>入居中</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--warn);display:block"></i>更新・満了が近い</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--muted);display:block"></i>未保管あり</span></div>
       ${floors.map(f => `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">${f}階</span><div class="grid3">${list.filter(r=>r.no.slice(0,r.no.length-2)===f).map(r => { const fl = roomFlags(r);
         return r.vacant ? `<button class="unit vacant" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}</span><span class="xs muted">空室</span></button>`
-        : `<button class="unit" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}<span class="dots">${fl.renew!=null?`<i style="background:${fl.teiki?'var(--warn)':'var(--accent)'}"></i>`:''}${fl.missing&&canEdit()?'<i style="background:var(--muted)"></i>':''}${fl.renew==null&&!(fl.missing&&canEdit())?'<i style="background:var(--ok)"></i>':''}</span></span><span class="xs muted">${esc(fl.tenant.name.split(' ')[0])} 様</span>${fl.renew!=null?`<span class="xs" style="color:${fl.teiki?'var(--warn)':'var(--accent)'};font-weight:700">${fl.teiki?`満了まで${fl.renew}日`:'自動更新予定'}</span>`:''}</button>`; }).join('')}</div></div>`).join('')}`;
+        : `<button class="unit" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}<span class="dots">${fl.renew!=null?`<i style="background:${fl.teiki?'var(--warn)':'var(--accent)'}"></i>`:''}${fl.missing&&canEdit()?'<i style="background:var(--muted)"></i>':''}${fl.renew==null&&!(fl.missing&&canEdit())?'<i style="background:var(--ok)"></i>':''}</span></span><span class="xs muted">${fl.minimal ? '入居中' : esc(fl.tenant.name.split(' ')[0]) + ' 様'}</span>${fl.renew!=null?`<span class="xs" style="color:${fl.teiki?'var(--warn)':'var(--accent)'};font-weight:700">${fl.teiki?`満了まで${fl.renew}日`:'自動更新予定'}</span>`:''}</button>`; }).join('')}</div></div>`).join('')}`;
+    if (p.btype === 'facility') body = body.split('<div class="chips">')[0] + facilityAreas(p);
+    body = propInfoCard(p) + handoverCard(p) + body + todoBlock(t => t.propId === p.id, 'p:' + p.id, 'この物件のやること');
   } else if (S.ptab === 'common'){
     const pw = works.filter(w => w.propId === p.id && w.target.type === 'common');
     body = `<section class="card"><h3>中長期案件の進み具合</h3><div class="grid3" style="text-align:center">
@@ -520,7 +756,7 @@ function vProperty(){
   } else {
     body = worksList(works.filter(w => w.propId === p.id));
   }
-  return header({back:true, title:p.name, sub:`${p.spec} ・ ${p.mode==='team'?'チーム管理（共有ドライブ）':'個人管理（マイドライブ）'}`, tabs}) + `<main>${body}</main>`;
+  return header({back:true, title:p.name, sub:`${isCon(p) ? (p.via==='pm' ? '業者（管理会社の下請け）' : '業者（オーナー直）') : STANCE[stanceOf(p)].label} ・ ${BTYPE[p.btype]||'賃貸住宅'} ・ ${p.mode==='team'?'チーム管理':'個人管理'}`, tabs}) + `<main>${body}</main>`;
 }
 
 function docRow(d, locked){
@@ -529,9 +765,10 @@ function docRow(d, locked){
 }
 function vRoom(){
   const r = room(); const p = propOfRoom(r.id);
-  const tabs = `<div class="tabs two" role="tablist"><button role="tab" data-act="rtab" data-v="tenant" aria-selected="${S.rtab==='tenant'}">入居者</button><button role="tab" data-act="rtab" data-v="works" aria-selected="${S.rtab==='works'}">工事（${works.filter(w=>w.target.roomId===r.id).length}件）</button></div>`;
+  const tabs = `<div class="tabs two" role="tablist"><button role="tab" data-act="rtab" data-v="tenant" aria-selected="${S.rtab==='tenant'}">${r.kind==='エリア'?'エリア情報':isCon(p)?(r.kind==='事務所・店舗'?'テナント':'入居状況'):'入居者'}</button><button role="tab" data-act="rtab" data-v="works" aria-selected="${S.rtab==='works'}">工事（${works.filter(w=>w.target.roomId===r.id).length}件）</button></div>`;
   let body = '';
-  if (S.rtab === 'tenant'){
+  if (S.rtab === 'tenant' && isCon(p)){ body = conRoomBody(r, p); }
+  else if (S.rtab === 'tenant'){
     const t = r.tenancies.find(t => t.current);
     if (!t){ body = `<section class="card"><h2>空室</h2><p class="small muted">新しい入居者が決まったら契約を登録します。前の入居者の書類は「入居者の履歴」に残ります。</p>${canEdit()?'<button class="btn" data-act="toast" data-v="契約の登録はデモでは省略しています">＋ 新しい契約を登録</button>':''}</section>`; }
     else {
@@ -565,7 +802,7 @@ function vRoom(){
       <div class="timeline">${ws.map((w,i) => `<div class="tl"><div class="rail"><b style="background:${isDone(w)?'var(--ok)':'var(--accent)'}"></b><span></span></div>${workCard(w)}</div>`).join('') || '<p class="empty">工事の記録はまだありません</p>'}</div>
       ${canEdit()?`<div class="btns"><button class="btn" data-act="new-work" data-target="room" data-kind="spot">スポット工事を登録</button><button class="btn ghost" data-act="new-work" data-target="room" data-kind="long">中長期案件を登録</button></div>`:''}`;
   }
-  return header({back:true, kicker:`部屋カルテ ・ ${p.name} 専有部`, title:`${r.no}号室`, right:`<span class="xs muted" style="padding-right:4px">${esc(r.layout)} ・ ${r.area}㎡</span>`, tabs}) + `<main>${body}</main>`;
+  return header({back:true, kicker: r.kind==='エリア' ? `エリアカルテ ・ ${p.name}` : `部屋カルテ ・ ${p.name}`, title:unitName(r), right: r.kind==='エリア' ? '' : `<span class="xs muted" style="padding-right:4px">${esc(r.layout)} ・ ${r.area}㎡</span>`, tabs}) + `<main>${body}${todoBlock(t => t.roomId === r.id, 'r:' + r.id, r.kind==='エリア' ? 'このエリアのやること' : 'この部屋のやること')}</main>`;
 }
 
 function workCard(w){
@@ -589,8 +826,9 @@ function vWork(){
   const w = work(); const stages = w.kind === 'long' ? LONG_STAGES : SPOT_STAGES;
   const vendorOk = S.role === 'admin' || (S.role === 'vendor' && w.vendor === '架空建装');
   return header({back:true, kicker:`${props.find(p=>p.id===w.propId).name} ・ ${targetLabel(w)}`, title:w.title}) + `<main>
-    <div class="chips">${kindChip(w)}<span class="chip c-gray">${w.target.type==='common'?'紐づけ先：共用部':'紐づけ先：専有部'}</span><span class="chip c-gray">${esc(w.id)}</span></div>
-    ${w.vendor ? `<section class="card" style="gap:0;padding:4px 14px"><span class="xs muted" style="padding-top:8px">依頼先</span>${vlink(w.vendor).replace('border-top:1px solid var(--line)','')}</section>` : ''}
+    <div class="chips">${kindChip(w)}<span class="chip c-gray">紐づけ先：${targetLabel(w).split(' ・ ')[0]}</span><span class="chip c-gray">${esc(w.id)}</span>${w.koji?`<span class="chip c-spot">${esc(w.koji.split('（')[0])}</span>`:''}</div>
+    ${conWorkCard(w)}
+    ${w.vendor && !mine(w) ? `<section class="card" style="gap:0;padding:4px 14px"><span class="xs muted" style="padding-top:8px">依頼先</span>${vlink(w.vendor).replace('border-top:1px solid var(--line)','')}</section>` : ''}
     <section class="card"><h3>進み具合</h3>
       <div class="stages" style="grid-template-columns:repeat(${stages.length},minmax(0,1fr))">${stages.map((s,i)=>`<div class="${i<w.stage||isDone(w)?'done':i===w.stage?'now':''}"><i></i>${s}</div>`).join('')}</div>
       <span class="xs muted">${w.kind==='long'?'中長期案件は「構想→検討→見積→発注→施工→完了」で管理します。':'スポット工事は「依頼→施工→完了」の3段階で、すぐ発注できます。'}</span>
@@ -603,6 +841,8 @@ function vWork(){
         ${w.photos[k].length?`<div class="photos">${w.photos[k].map(ph=>`<button data-act="view-photo" data-id="${ph.id}" aria-label="${l}の写真を拡大"><img src="${ph.src}" alt="${l}の写真"></button>`).join('')}</div>`:'<span class="xs muted">まだ届いていません</span>'}</div>`).join('')}
       ${vendorOk ? `<div class="btns"><button class="btn sm" data-act="upload" data-ctx="work">写真を報告</button><button class="btn sm ghost" data-act="simulate">アプリから受信（デモ）</button></div>` : `<div class="lock">${I.lock}写真の報告は管理者と担当業者だけができます。</div>`}
     </section>
+    ${subBlock(w, 'work')}
+    ${todoBlock(t => t.workId === w.id, 'w:' + w.id, 'この工事のやること')}
     <section class="card"><h3>経過メモ</h3>${w.log.length?w.log.slice().sort((a,b)=>b[0].localeCompare(a[0])).map(([d,t])=>`<div class="small" style="display:flex;gap:10px"><span class="muted" style="flex:none;font-variant-numeric:tabular-nums">${fmt(d).slice(5)}</span><span>${esc(t)}</span></div>`).join(''):'<span class="xs muted">メモはまだありません</span>'}</section>
   </main>`;
 }
@@ -631,6 +871,8 @@ function vInsp(){
       <button class="row" data-act="view-thumb" data-title="${esc(x.contract)}" style="border-top:1px solid var(--line)"><span class="ico c-acc">契</span><span class="grow"><span class="t">${esc(x.contract)}</span><span class="s">この点検のもとになっている契約（建物マスタ・図面）</span></span>${I.chev}</button></section>
     ${years.map(y => `<section class="card" style="gap:0"><h2 style="padding-bottom:6px">${y}年</h2>${x.reports.filter(r=>r.date.startsWith(y)).sort((a,b)=>b.date.localeCompare(a.date)).map(r => `<button class="row" data-act="${r.thumb?'view-rep':'view-thumb'}" data-id="${r.id}" data-title="${esc(x.name)} ${esc(r.title)}"><img class="thumb" src="${r.thumb||docThumb(r.title)}" alt=""><span class="grow"><span class="t">${esc(r.title)}</span><span class="s">${fmt(r.date)} ・ ${r.kind==='photo'?`写真 ${r.pages}枚`:`PDF ${r.pages}ページ`} ・ ${esc(r.from)}</span></span>${I.chev}</button>`).join('')}</section>`).join('')}
     ${years.length?'':'<p class="empty">まだ報告書はありません。届いたらここに年ごとにたまります。</p>'}
+    ${mine(x) ? `<div class="notice" style="background:var(--long-soft);color:var(--long)">自社が請けている項目です。報告書は${esc(clientOf(p))}へ提出し、ここにも控えが残ります。</div>` : ''}
+    ${subBlock(x, 'insp')}
     <section class="card" style="border:2px solid var(--teal)"><h3 style="display:flex;align-items:center;gap:8px;color:var(--teal)">${I.link}写真報告アプリ 連携</h3><span class="xs muted">業者が写真報告アプリでこの項目を選んで報告すると、報告書と写真がここに自動で保管されます。</span>
       ${canEdit()?`<div class="btns"><button class="btn sm" data-act="upload" data-ctx="insp">報告書を保管</button><button class="btn sm ghost" data-act="simulate-insp">アプリから受信（デモ）</button></div>`:''}</section>
     ${canEdit() && !x.standard ? '<button class="btn sm ghost" data-act="remove-insp" style="align-self:center;color:var(--bad);border-color:var(--bad)">この項目を外す</button>' : ''}
@@ -698,15 +940,43 @@ function vMembers(){
 }
 
 function vNewProp(){
-  return header({back:true, title:'物件を追加'}) + `<main><form class="card" id="newprop" style="gap:14px">
+  const radio = (name, v, title, sub, checked) => `<label class="card" style="flex-direction:row;gap:12px;cursor:pointer;padding:12px"><input type="radio" name="${name}" value="${v}" ${checked?'checked':''} style="width:20px;height:20px;flex:none"><span style="display:flex;flex-direction:column;gap:3px"><b>${title}</b><span class="xs muted">${sub}</span></span></label>`;
+  const fs = (legend, inner, id, hidden) => `<fieldset ${id?`id="${id}"`:''} ${hidden?'hidden':''} style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="small" style="font-weight:700;padding:0 0 8px">${legend}</legend>${inner}</fieldset>`;
+  return header({back:true, title:'物件を追加'}) + `<main><form class="card" id="newprop" style="gap:16px">
     <label class="field">物件名<input id="np-name" required value="パークサイド東町"></label>
-    <div class="grid3"><label class="field">住居<input id="np-res" type="number" min="0" max="60" value="6"></label><label class="field">店舗・事務所<input id="np-shop" type="number" min="0" max="10" value="1"></label><label class="field">階数<input id="np-fl" type="number" min="1" max="15" value="3"></label></div>
-    <span class="xs muted">部屋番号（101〜）とフォルダはこの数から自動で作ります。</span>
-    <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="small" style="font-weight:700;padding:0 0 8px">管理のしかた</legend>
-      <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="np-mode" value="personal" style="width:20px;height:20px;flex:none"><span style="display:flex;flex-direction:column;gap:4px"><b>個人管理</b><span class="xs muted">自分のマイドライブに保存。無料のGoogleアカウントでOK。権限分けはありません。</span></span></label>
-      <label class="card" style="flex-direction:row;gap:12px;cursor:pointer;border:2px solid var(--accent)"><input type="radio" name="np-mode" value="team" checked style="width:20px;height:20px;flex:none"><span style="display:flex;flex-direction:column;gap:4px"><b style="color:var(--accent)">チーム管理</b><span class="xs muted">共有ドライブに保存。管理者・閲覧のみ・業者に分けて管理。Google Workspace有料版が必要です。</span></span></label>
-    </fieldset>
+    ${fs('この物件での自分の立場',
+      radio('np-stance','owner','自社所有（オーナー）','入居者・契約・工事・点検まで、すべての書類とお知らせを扱います。',true)
+      + radio('np-stance','contractor','業者として受けている','工事や点検・清掃を担当。入居者の情報は工事に必要な分だけにし、更新や未保管のお知らせは出ません。')
+      + radio('np-stance','manager','管理を任されている','オーナーから管理を任されている物件。入居者・契約・工事をすべて扱います。'))}
+    ${fs('受け方',
+      radio('np-via','owner','オーナー直','オーナー（施主）から直接受けている。見積・報告はオーナーへ。あとでオーナーに引き渡せます。',true)
+      + radio('np-via','pm','管理会社の下請け','見積・報告の提出先は管理会社（施主の欄で選びます）。オーナーの連絡先は持ちません。')
+      + '<label class="field" id="np-prime-box">元請（管理会社）の名前<input id="np-prime" value="架空ハウジング管理 株式会社"></label>', 'np-via-box', true)}
+    <label class="field" id="np-client-box" hidden>施主（オーナー・管理会社）<select id="np-client">${CLIENTS.slice(1).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}<option value="new">＋ 新しい施主を登録</option></select></label>
+    <label class="field" id="np-newclient-box" hidden>新しい施主の名前<input id="np-newclient" value="架空工業 株式会社"></label>
+    <label class="field">建物の種類<select id="np-btype">${Object.entries(BTYPE).map(([k,l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+    <div id="np-rooms-box" style="display:flex;flex-direction:column;gap:6px"><div class="grid3"><label class="field">住居<input id="np-res" type="number" min="0" max="60" value="6"></label><label class="field">店舗・事務所<input id="np-shop" type="number" min="0" max="10" value="1"></label><label class="field">階数<input id="np-fl" type="number" min="1" max="15" value="3"></label></div>
+      <span class="xs muted">部屋番号（101〜）とフォルダはこの数から自動で作ります。</span></div>
+    <div id="np-area-box" hidden style="display:flex;flex-direction:column;gap:6px"><label class="field">エリア（読点で区切る）<input id="np-areas" value="保育室、遊戯室、職員室、トイレ、調理室、園庭"></label>
+      <label class="field">施主の担当者<input id="np-contact" value="園長 ○○ 様"></label><label class="field">休園日・工事できる日<input id="np-closed" value="土日祝・長期休み"></label>
+      <span class="xs muted">施設は部屋・入居者の代わりにエリアで管理します。子どもの安全への配慮は物件ごとにメモできます。</span></div>
+    <div id="np-unit-note" hidden class="notice">区分マンションの1室は、共用部が管理組合の管轄です。工事の前に管理組合への申請が必要なことを物件に表示します。</div>
+    ${fs('管理のしかた',
+      radio('np-mode','personal','個人管理','自分のマイドライブに保存。無料のGoogleアカウントでOK。権限分けはありません。')
+      + radio('np-mode','team','チーム管理','共有ドライブに保存。管理者・閲覧のみ・業者に分けて管理。Google Workspace有料版が必要です。',true))}
     <button class="btn" type="submit">フォルダを作成</button></form></main>`;
+}
+function syncNewProp(){
+  const f = document.getElementById('newprop'); if (!f) return;
+  const st = f.querySelector('input[name="np-stance"]:checked').value, via = f.querySelector('input[name="np-via"]:checked').value, bt = f.querySelector('#np-btype').value;
+  f.querySelector('#np-via-box').hidden = st !== 'contractor';
+  f.querySelector('#np-prime-box').hidden = true;
+  f.querySelector('#np-client-box').hidden = st === 'owner';
+  f.querySelector('#np-newclient-box').hidden = st === 'owner' || f.querySelector('#np-client').value !== 'new';
+  f.querySelector('#np-rooms-box').hidden = bt === 'facility';
+  f.querySelector('#np-area-box').hidden = bt !== 'facility';
+  f.querySelector('#np-unit-note').hidden = bt !== 'unit';
+  if (bt === 'unit'){ f.querySelector('#np-res').value = 1; f.querySelector('#np-shop').value = 0; f.querySelector('#np-fl').value = 1; }
 }
 
 function render(){
@@ -885,7 +1155,7 @@ function openNewWork(target, kind, part){
     <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="small" style="font-weight:700;padding:0 0 8px">種類</legend>
       <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="nw-kind" value="spot" ${kind!=='long'?'checked':''} style="width:20px;height:20px;flex:none"><span><b>スポット工事</b><br><span class="xs muted">すぐ発注する簡易作業。依頼→施工→完了</span></span></label>
       <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="nw-kind" value="long" ${kind==='long'?'checked':''} style="width:20px;height:20px;flex:none"><span><b>中長期案件</b><br><span class="xs muted">構想・検討から段階を追って進める工事</span></span></label></fieldset>
-    <label class="field">紐づけ先<select id="nw-target">${r ? `<option value="room:${r.id}">専有部 ・ ${r.no}号室</option>` : ''}${COMMON_PARTS.map(c=>`<option value="common:${esc(c)}" ${c===part?'selected':''}>共用部 ・ ${esc(c)}</option>`).join('')}${!r ? props[0].rooms.filter(x=>x.kind==='住居').map(x=>`<option value="room:${x.id}">専有部 ・ ${x.no}号室</option>`).join('') : ''}</select></label>
+    <label class="field">紐づけ先<select id="nw-target">${r ? `<option value="room:${r.id}">${r.kind==='エリア'?'エリア':'専有部'} ・ ${unitName(r)}</option>` : ''}${COMMON_PARTS.map(c=>`<option value="common:${esc(c)}" ${c===part?'selected':''}>共用部 ・ ${esc(c)}</option>`).join('')}${!r ? props[0].rooms.filter(x=>x.kind==='住居').map(x=>`<option value="room:${x.id}">専有部 ・ ${x.no}号室</option>`).join('') : ''}</select></label>
     <label class="field">工事名<input id="nw-title" required value="${kind==='long'?'浴室改修の検討':'エアコン修理'}"></label>
     <label class="field">業者<select id="nw-vendor"><option value="">未定</option><option>架空建装</option><option>架空設備</option><option>架空クリーン</option></select></label>
     <span class="xs muted">登録すると工事番号が振られ、写真報告アプリから選べるようになります。</span>
@@ -916,6 +1186,7 @@ document.addEventListener('click', e => {
     case 'wfilter': S.wfilter = v; render(); break;
     case 'fab':
       if (S.view === 'insp' && canEdit()) openUpload('insp', {});
+      else if (S.view === 'room' && isCon(propOfRoom(S.roomId))) toast('業者の立場の物件では、工事を開いて写真や報告書を追加します');
       else if (S.view === 'room' && canEdit()) openUpload('tenancy', {});
       else if (S.view === 'work') openUpload('work', {});
       else if (S.role === 'vendor') toast('工事を開いてから「写真を報告」を押してください');
@@ -944,6 +1215,23 @@ document.addEventListener('click', e => {
     case 'ask-remove': S.confirmRemove = id; render(); break;
     case 'cancel-remove': S.confirmRemove = null; render(); break;
     case 'remove': { const m = members.find(m=>m.id===id); members.splice(members.indexOf(m),1); S.confirmRemove = null; render(); toast(`${m.name}をメンバーから外しました`); break; }
+    case 'rel-filter': S.relFilter = v; render(); break;
+    case 'group-by': UI.groupBy = v; saveUI(); render(); break;
+    case 'todo-toggle': { const t = todos.find(t => t.id === id); t.done = !t.done; render(); toast(t.done ? '完了にしました' : '未完了に戻しました'); break; }
+    case 'todo-all': S.todoAll = !S.todoAll; render(); break;
+    case 'todo-showdone': S.showDone = !S.showDone; render(); break;
+    case 'todo-new': openTodo(a.dataset.pre || ''); break;
+    case 'todo-open': { const t = todos.find(t => t.id === id); if (t.workId) go({view:'work', workId:t.workId}); else if (t.roomId) go({view:'room', roomId:t.roomId, rtab:'tenant', propId:t.propId}); else if (t.propId) go({view:'property', propId:t.propId, ptab:'units'}); break; }
+    case 'handover-open': openHandover(); break;
+    case 'handover-accept': { const p = prop(); p.handover.status = '完了'; const m = members.find(m => m.id === p.handover.memberId); if (m) m.name = m.name.replace('・招待中', ''); render(); toast(`${p.handover.name} 様が承認しました。自社は業者として残ります`); break; }
+    case 'occ-toggle': { const r = room(); r.vacant = !r.vacant; r.tenancies = r.vacant ? [] : [mkMin('')]; render(); toast(r.vacant ? '空室にしました' : '入居中にしました'); break; }
+    case 'contact-edit': openContact(); break;
+    case 'sub-add': openSubAdd(); break;
+    case 'view-sub': { const {d} = findSubDoc(id); viewer([subSrc(d)], `${d.title} ・ 社内用`); break; }
+    case 'sub-to-owner': { const {x, d} = findSubDoc(id); const src = subSrc(d); d.toOwner = true; const today = TODAY.toISOString().slice(0,10); const p = props.find(p => p.id === x.propId);
+      if (x.photos){ const ph = isDone(x) ? 'after' : x.stage === 0 ? 'before' : 'during'; x.photos[ph].push({id:nid('ph'), src, from:'自社の報告（下請けの報告から作成）'}); x.log.push([today, `「${d.title.replace('（下請け）','').replace('（下請け撮影）','')}」を${clientOf(p)}向けの報告に追加`]); }
+      else x.reports.push({id:nid('rp'), date:today, title:`${d.title.replace(/（下請け.*?）/,'')}（自社の報告として提出）`, pages:1, kind:'photo', thumb:src, fulls:[src], from:`自社 → ${clientOf(p)}へ提出`});
+      render(); toast(`${clientOf(p)}向けの報告に追加しました（下請けの名前は出ません）`); break; }
     case 'toast': toast(v); break;
     case 'noop': toast('閲覧のみのロールでは追加できません'); break;
   }
@@ -953,6 +1241,7 @@ document.addEventListener('change', e => {
   if (t.matches('[data-file]') && t.files.length && U){ readFiles([...t.files]); }
   if (t.matches('[data-act="setrole"]')){ const m = members.find(m=>m.id===t.dataset.id); m.role = t.value; render(); toast(`${m.name}を「${ROLE_LABEL[m.role]}」にしました（共有ドライブにも反映）`); }
   if (t.id === 'u-merge' && U){ U.merge = t.checked; }
+  if (t.closest && t.closest('#newprop')) syncNewProp();
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t.matches('[data-ocr]') || !U || !U.ocr || !U.ocr.fields) return;
@@ -964,13 +1253,41 @@ document.addEventListener('submit', e => {
   if (f.id === 'invite'){ const name = f.querySelector('#inv-name').value.trim(); const role = f.querySelector('#inv-role').value; members.push({id:nid('m'), name: name + '（招待中）', role, scope:f.querySelector('#inv-scope').value}); S.inviteOpen = false; render(); toast(`${name}さんに招待を送りました（デモ）`); }
   if (f.id === 'newprop'){
     const name = f.querySelector('#np-name').value.trim() || '新しい物件'; const res = +f.querySelector('#np-res').value || 0; const shop = +f.querySelector('#np-shop').value || 0; const fl = Math.max(1, +f.querySelector('#np-fl').value || 1);
-    const mode = f.querySelector('input[name="np-mode"]:checked').value; const p = {id:nid('p'), name, addr:'住所未登録', spec:'構造・築年未登録', mode, hue: 260, rooms:[]};
+    const mode = f.querySelector('input[name="np-mode"]:checked').value; const stance = f.querySelector('input[name="np-stance"]:checked').value; const btype = f.querySelector('#np-btype').value;
+    const p = {id:nid('p'), name, addr:'住所未登録', spec:'構造・築年未登録', mode, stance, btype, hue: 260, rooms:[]};
+    if (stance !== 'owner'){ let cid = f.querySelector('#np-client').value;
+      if (cid === 'new'){ const c = {id:nid('c'), name: f.querySelector('#np-newclient').value.trim() || '新しい施主', kind:'', person:'', tel:'未登録'}; CLIENTS.push(c); cid = c.id; }
+      p.clientId = cid; }
+    else p.clientId = 'c0';
+    if (stance === 'contractor'){ p.via = f.querySelector('input[name="np-via"]:checked').value; const c = clientOfP(p); if (p.via === 'pm') p.prime = c.name; else p.ownerName = c.name; if (!c.kind) c.kind = p.via === 'pm' ? '管理会社（元請け）' : 'オーナー直'; }
+    if (btype === 'facility'){
+      p.contact = {name: f.querySelector('#np-contact').value.trim(), tel:'未登録', note:''}; p.closed = f.querySelector('#np-closed').value.trim(); p.safety = '（子どもの安全への配慮をここにメモします）';
+      f.querySelector('#np-areas').value.split(/[、,，]/).map(x => x.trim()).filter(Boolean).forEach(no => p.rooms.push({id:nid('r'), no, kind:'エリア', floor:'', layout:'—', area:'—', tenancies:[], equip:[], vacant:false}));
+    } else {
     const per = Math.max(1, Math.ceil(res / fl)); let made = 0;
     for (let fi = 1; fi <= fl && made < res; fi++) for (let n = 1; n <= per && made < res; n++, made++) p.rooms.push({id:nid('r'), no:`${fi}${String(n).padStart(2,'0')}`, kind:'住居', layout:'—', area:'—', tenancies:[], equip:[], vacant:true});
     for (let k = 1; k <= shop; k++) p.rooms.push({id:nid('r'), no:`1${String(50+k)}`, kind:'事務所・店舗', layout:'店舗', area:'—', tenancies:[], equip:[], vacant:true});
+    }
     props.push(p); inspections.push(mkInsp(p.id, '消防設備点検', {})); pushSync(`${String(props.length).padStart(3,'0')}.${name}（フォルダ一式）`, mode==='team'?'共有ドライブ「物件管理」':'マイドライブ');
     hist.length = 0; go({view:'property', propId:p.id, ptab:'units'}, false); toast(`${name}のフォルダを${mode==='team'?'共有ドライブ':'マイドライブ'}に作りました`);
   }
+  if (f.id === 'todo'){
+    const text = f.querySelector('#td-text').value.trim(); if (!text) return; const [k, v] = (f.querySelector('#td-link').value || ':').split(':'); const td = {id:nid('td'), text, due:f.querySelector('#td-due').value, done:false};
+    if (k === 'p') td.propId = v; if (k === 'r'){ td.roomId = v; td.propId = propOfRoom(v).id; } if (k === 'w'){ const w = works.find(w => w.id === v); td.workId = v; td.propId = w.propId; if (w.target.roomId) td.roomId = w.target.roomId; }
+    todos.push(td); closeLayer(); render(); toast('やることに追加しました');
+  }
+  if (f.id === 'handover'){
+    const p = prop(); const name = f.querySelector('#ho-name').value.trim() || 'オーナー'; const m = {id:nid('m'), name:`${name} 様（${p.btype==='facility'?'施主':'オーナー'}・招待中）`, role:'admin', scope:`${p.name}（承認後は最上位の管理者）`};
+    members.push(m); p.handover = {name, status:'招待中', memberId:m.id}; closeLayer(); render(); toast(`${name} 様に招待を送りました（デモ）`);
+  }
+  if (f.id === 'subadd'){
+    const x = S.view === 'work' ? work() : insp(); const vname = f.querySelector('#sa-vendor').value.trim(); const type = f.querySelector('#sa-type').value;
+    const v = vendorOf(vname); if (v && v.kind === 'その他'){ v.kind = '下請け'; v.sub = true; }
+    let g = x.subs.find(g => vkey(g.vendor) === vkey(vname)); if (!g){ g = {vendor:vname, scope:'', docs:[]}; x.subs.push(g); }
+    g.docs.push(sd(type, f.querySelector('#sa-title').value.trim() || type, TODAY.toISOString().slice(0,10), type === '見積書' ? +f.querySelector('#sa-amount').value || 0 : 0));
+    closeLayer(); render(); toast('社内用として保管しました（提出先には表示されません）');
+  }
+  if (f.id === 'contact'){ const t = room().tenancies.find(t => t.current); if (t) t.contact = f.querySelector('#ct-v').value.trim(); closeLayer(); render(); toast('連絡先を保存しました'); }
   if (f.id === 'addinsp'){
     const name = f.querySelector('#ai-name').value.trim(); if (!name) return; const cycle = f.querySelector('#ai-cycle').value; const c = INSP_CATALOG.find(c => c.name === name) || {};
     const x = mkInsp(S.propId, name, {detail: c.detail || '独自に追加した項目', cycle, vendor: f.querySelector('#ai-vendor').value.trim() || '未定', contract: f.querySelector('#ai-contract').value, next: f.querySelector('#ai-next').value, frequent:/月|週/.test(cycle)});
@@ -983,11 +1300,10 @@ document.addEventListener('submit', e => {
     works.push(w); closeLayer(); pushSync(`${w.id}_${w.title}（フォルダ作成）`, tt==='room'?'001.専有部 / … / 02.工事':`002.共用部 / ${tv}`); go({view:'work', workId:w.id}); toast(`工事番号 ${w.id} で登録しました`);
   }
 });
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details[data-key]')){ UI.closed[d.dataset.key] = !d.open; saveUI(); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $layer.innerHTML){ closeLayer(); U = null; } });
 
 seedPhotos();
 render();
 })();
 </script>
-</body>
-</html>
