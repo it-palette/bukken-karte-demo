@@ -199,6 +199,8 @@ function sitePhoto(label, hue){
   });
 }
 
+function sitePhotoCached(label, hue){ const k = 'site:' + label + hue; return thumbCache[k] || (thumbCache[k] = sitePhoto(label, hue)); }
+
 /* ---------- sample data (all names fictional) ---------- */
 const REQUIRED = ['賃貸借契約書','重要事項説明書','保証会社契約書'];
 const DOC_TYPES = ['賃貸借契約書','重要事項説明書','更新・覚書','駐車場使用契約書','保証会社契約書','その他'];
@@ -209,7 +211,14 @@ const SPOT_STAGES = ['依頼','施工','完了'];
 const PHASES = [['before','着工前'],['during','施工中'],['after','完了']];
 
 function sampleDoc(type, date, pages){ return {id:nid('d'), type, date, kind:'pdf', pages:pages||2, thumb:null, name:`${ymd(date)}_${type}`}; }
-function sampleId(role, name, doc){ return {id:nid('i'), role, name, doc, imgs:[{label:doc+'（表）'}, ...(doc==='運転免許証'?[{label:doc+'（裏）'}]:[])]}; }
+function sampleId(role, name, doc, birth){ return {id:nid('i'), role, name, doc, birth: birth || null, imgs:[{label:doc+'（表）'}, ...(doc==='運転免許証'?[{label:doc+'（裏）'}]:[])]}; }
+const ZODIAC = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const ZODIAC_READ = ['ね','うし','とら','う','たつ','み','うま','ひつじ','さる','とり','いぬ','い'];
+const STEMS = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+function eto(d){ const y = new Date(d).getFullYear(); const z = ((y - 4) % 12 + 12) % 12; return {short:`${ZODIAC[z]}年`, read:ZODIAC_READ[z], full:STEMS[((y - 4) % 10 + 10) % 10] + ZODIAC[z]}; }
+function age(d){ const b = new Date(d); let a = TODAY.getFullYear() - b.getFullYear(); if (TODAY.getMonth() < b.getMonth() || (TODAY.getMonth() === b.getMonth() && TODAY.getDate() < b.getDate())) a--; return a; }
+function birthLine(b){ const e = eto(b); return `${fmt(b)}生（${age(b)}歳） ・ ${e.short}（${e.read}・${e.full}）`; }
+const mockBirth = (role, i) => role === '連帯保証人' ? '1955-07-30' : `19${60 + (i * 7) % 38}-${String(1 + (i * 5) % 12).padStart(2,'0')}-${String(3 + (i * 11) % 25).padStart(2,'0')}`;
 
 const SURN = ['佐藤','鈴木','高橋','田辺','伊藤','渡部','中村','小林','加藤','吉川','山口','松本','井上','木下','林','清水','森田','池田'];
 function mkRoom(no, kind, i, opts){
@@ -220,8 +229,9 @@ function mkRoom(no, kind, i, opts){
     const start = opts.start || `20${21 + (i%4)}-${String(1 + (i*5)%12).padStart(2,'0')}-01`;
     const s = new Date(start); const end = new Date(s); end.setFullYear(s.getFullYear()+2); end.setDate(end.getDate()-1);
     const docs = [sampleDoc('賃貸借契約書', start, 12), sampleDoc('重要事項説明書', start, 8), sampleDoc('保証会社契約書', start, 3)];
-    room.tenancies.push({id:nid('t'), name, start, end: opts.end || end.toISOString().slice(0,10), current:true, rent: kind==='住居' ? (i%3===0?98000:68000) : 180000, guarantor:'架空保証 株式会社', docs,
-      ids:[sampleId('契約者', name, '運転免許証')]});
+    const rent = kind==='住居' ? (i%3===0?98000:68000) : 180000;
+    room.tenancies.push({id:nid('t'), name, start, end: opts.end || end.toISOString().slice(0,10), current:true, ctype: opts.teiki ? '定期借家' : '普通借家', rent, kyoeki: kind==='住居' ? (i%3===0?5000:3000) : 15000, deposit: kind==='住居' ? rent : rent*6, guarantor:'架空保証 株式会社', docs,
+      ids:[sampleId('契約者', name, '運転免許証', mockBirth('契約者', i))]});
   }
   return room;
 }
@@ -237,13 +247,13 @@ const props = [];
       const r = mkRoom(no, '住居', 0, {name:'山田 太郎', start:'2025-02-01', end:'2027-01-31'});
       const t = r.tenancies[0];
       t.docs.push(sampleDoc('駐車場使用契約書','2025-01-20',2));
-      t.ids = [sampleId('契約者','山田 太郎','運転免許証'), sampleId('入居者','山田 花子','健康保険証（記号番号マスク）'), {id:nid('i'), role:'連帯保証人', name:'山田 一郎', doc:'', imgs:[]}];
+      t.ids = [sampleId('契約者','山田 太郎','運転免許証','1982-03-08'), sampleId('入居者','山田 花子','健康保険証（記号番号マスク）','1984-11-20'), {id:nid('i'), role:'連帯保証人', name:'山田 一郎', doc:'', birth:null, imgs:[]}];
       t.parking = 'No.7';
       r.tenancies.push({id:nid('t'), name:'村上 修', start:'2020-02-29', end:'2024-12-15', current:false, rent:92000, guarantor:'架空保証 株式会社', docs:[sampleDoc('賃貸借契約書','2020-02-20',12), sampleDoc('更新・覚書','2022-02-10',2)], ids:[sampleId('契約者','村上 修','運転免許証')], ended:'2024.12解約'});
       r.equip = [['給湯器','2016年交換 ・ 10年経過'],['エアコン（LDK）','2019年設置'],['床','2016年 洋室化'],['クロス','2024年 全面張替']];
       p1.rooms.push(r);
     }
-    else if (no === '303') p1.rooms.push(mkRoom(no, '住居', i, {start:'2025-01-16', end:'2027-01-15'}));
+    else if (no === '303') p1.rooms.push(mkRoom(no, '住居', i, {start:'2024-01-16', end:'2027-01-15', teiki:true}));
     else p1.rooms.push(mkRoom(no, '住居', i));
   }
   p1.rooms.push(mkRoom('101', '事務所・店舗', 3, {name:'株式会社 サンプル珈琲', start:'2023-04-01', end:'2028-03-31'}));
@@ -308,7 +318,7 @@ const I = {
   users:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.8 4 6"/></svg>',
   plus:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   lock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
-  check:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="登録済み" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>',
+  check:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="保管済み" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>',
   link:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
 const fold = (c='#E8B931') => `<svg class="fold" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="M3 6h6l2 2h10v11H3z"/></svg>`;
@@ -324,7 +334,7 @@ function roomFlags(r){
   const d = daysTo(t.end);
   const missingDoc = REQUIRED.some(x => !t.docs.some(dd => dd.type === x));
   const missingId = t.ids.some(i => !i.imgs.length);
-  return {renew: d <= 90 && d >= 0 ? d : null, missing: missingDoc || missingId, missingId, tenant: t};
+  return {renew: d <= 90 && d >= 0 ? d : null, teiki: t.ctype === '定期借家', missing: missingDoc || missingId, missingId, tenant: t};
 }
 
 /* ---------- rendering ---------- */
@@ -356,37 +366,41 @@ function vHome(){
     <div class="notice">業者ロールでは、担当になっている工事だけが表示されます。入居者情報・契約書類・他の工事は見えません。</div>
     ${vendorWorks().map(workCard).join('')}
     <p class="demo-note">工事を開いて「写真を報告」から写真をアップロードできます。</p></main>`;
-  const alerts = [];
-  props.forEach(p => p.rooms.forEach(r => { const f = roomFlags(r); if (f.renew != null) alerts.push({ico:'更', cls:'c-warn', t:`契約更新まで${f.renew}日`, s:`${p.name} ${r.no}号室 ${f.tenant.name}`, act:`data-act="open-room" data-id="${r.id}"`});
-    if (f.missingId && canEdit()) alerts.push({ico:'身', cls:'c-bad', t:'本人確認書類が未登録', s:`${p.name} ${r.no}号室`, act:`data-act="open-room" data-id="${r.id}"`}); }));
-  works.filter(w => w.kind === 'long' && w.stage === 2).forEach(w => alerts.push({ico:'工', cls:'c-long', t:'見積の承認待ち', s:`${w.title}`, act:`data-act="open-work" data-id="${w.id}"`}));
+  const asks = [], reports = [];
+  props.forEach(p => p.rooms.forEach(r => { const f = roomFlags(r); const go = `data-act="open-room" data-id="${r.id}"`;
+    if (f.renew != null && f.teiki) asks.push({ico:'満', cls:'c-warn', t:`定期借家の期間満了まで${f.renew}日`, s:`${p.name} ${r.no}号室 ・ 再契約するか決めておくと安心です`, act:go});
+    if (f.renew != null && !f.teiki) reports.push({ico:'更', cls:'c-acc', t:`${fmt(f.tenant.end)}に自動更新の予定`, s:`${p.name} ${r.no}号室 ${f.tenant.name} 様（普通借家）`, act:go});
+    if (f.missingId && canEdit()) reports.push({ico:'保', cls:'c-gray', t:'本人確認書類が未保管', s:`${p.name} ${r.no}号室 ・ 手元にあれば撮影して保管できます`, act:go}); }));
+  works.filter(w => w.kind === 'long' && w.stage === 2).forEach(w => asks.push({ico:'見', cls:'c-long', t:'見積が届いています', s:`${w.title} ・ 進めるか決めてください`, act:`data-act="open-work" data-id="${w.id}"`}));
+  const list = xs => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
   return header({title:'物件一覧', kicker:'物件カルテ', brand:true}) + `<main>
-    <section class="card" aria-label="要対応"><div class="between"><h2>要対応</h2><span class="chip c-bad">${alerts.length}件</span></div>
-      ${alerts.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('') || '<p class="empty">対応が必要なものはありません</p>'}
-    </section>
+    ${asks.length ? `<section class="card" aria-label="確認してほしいこと"><div class="between"><h2>確認してほしいこと</h2><span class="chip c-warn">${asks.length}件</span></div>${list(asks)}</section>` : ''}
+    <section class="card" aria-label="報告事項"><div class="between"><h2>報告事項</h2><span class="chip c-acc">${reports.length}件</span></div><span class="xs muted" style="margin-top:-6px">知っておいてほしいお知らせです。特に対応は必要ありません。</span>
+      ${list(reports) || '<p class="empty">新しいお知らせはありません</p>'}</section>
     <div class="between"><span class="label">管理物件 ${props.length}棟</span>${canEdit()?'<button class="btn sm ghost" data-act="nav" data-v="newprop">＋ 物件を追加</button>':''}</div>
     ${props.map(p => { const occ = p.rooms.filter(r=>!r.vacant).length; const n = p.rooms.reduce((a,r)=>a+(roomFlags(r).renew!=null||roomFlags(r).missing?1:0),0);
       return `<button class="prop" data-act="open-prop" data-id="${p.id}"><span class="pic" style="background:hsl(${p.hue} 40% 88%);color:hsl(${p.hue} 50% 32%)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/></svg></span>
         <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font-size:16px;font-weight:700">${esc(p.name)}</span><span class="xs muted">${esc(p.addr)} ・ ${p.rooms.length}区画</span>
-        <span class="chips">${p.mode==='team'?'<span class="chip c-acc">チーム</span>':'<span class="chip c-gray">個人</span>'}<span class="chip c-ok">入居率 ${Math.round(occ/p.rooms.length*100)}%</span>${n?`<span class="chip c-warn">要確認 ${n}</span>`:''}</span></span></button>`; }).join('')}
+        <span class="chips">${p.mode==='team'?'<span class="chip c-acc">チーム</span>':'<span class="chip c-gray">個人</span>'}<span class="chip c-ok">入居率 ${Math.round(occ/p.rooms.length*100)}%</span>${n?`<span class="chip c-acc">お知らせ ${n}</span>`:''}</span></span></button>`; }).join('')}
     <p class="demo-note">デモ用の架空データです。追加した写真やPDFはこの画面を閉じると消えます。</p>
   </main>`;
 }
 
 function vProperty(){
   const p = prop();
-  const tabs = `<div class="tabs" role="tablist">${[['units','専有部（部屋）'],['common','共用部'],['works','工事一覧']].map(([k,l]) => `<button role="tab" data-act="ptab" data-v="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs" role="tablist">${[['units','専有部（部屋）'],['common','共用部'],['docs','建物マスタ・図面'],['works','工事一覧']].map(([k,l]) => `<button role="tab" data-act="ptab" data-v="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (S.ptab === 'units'){
     const kinds = [...new Set(p.rooms.map(r => r.kind))];
     if (!kinds.includes(S.unitKind)) S.unitKind = kinds[0];
     const list = p.rooms.filter(r => r.kind === S.unitKind);
     const floors = [...new Set(list.map(r => r.no.slice(0, r.no.length-2)))].sort((a,b)=>b-a);
-    body = `<div class="chips">${kinds.map(k => `<button class="pill" data-act="ukind" data-v="${esc(k)}" aria-pressed="${S.unitKind===k}">${esc(k)} ${p.rooms.filter(r=>r.kind===k).length}</button>`).join('')}</div>
-      <div class="chips xs muted" style="gap:12px"><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--ok);display:block"></i>入居中</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--warn);display:block"></i>更新90日以内</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--bad);display:block"></i>書類不足</span></div>
+    body = `<button class="row card" data-act="ptab" data-v="docs" style="padding:10px 14px;min-height:52px"><span class="ico c-acc">図</span><span class="grow"><span class="t">建物マスタ・図面</span><span class="s">PM・BM契約書、購入時資料、消防計画、図面、間取図、物件写真</span></span>${I.chev}</button>
+      <div class="chips">${kinds.map(k => `<button class="pill" data-act="ukind" data-v="${esc(k)}" aria-pressed="${S.unitKind===k}">${esc(k)} ${p.rooms.filter(r=>r.kind===k).length}</button>`).join('')}</div>
+      <div class="chips xs muted" style="gap:12px"><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--ok);display:block"></i>入居中</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--warn);display:block"></i>更新・満了が近い</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--muted);display:block"></i>未保管あり</span></div>
       ${floors.map(f => `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">${f}階</span><div class="grid3">${list.filter(r=>r.no.slice(0,r.no.length-2)===f).map(r => { const fl = roomFlags(r);
         return r.vacant ? `<button class="unit vacant" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}</span><span class="xs muted">空室</span></button>`
-        : `<button class="unit" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}<span class="dots">${fl.renew!=null?'<i style="background:var(--warn)"></i>':''}${fl.missing&&canEdit()?'<i style="background:var(--bad)"></i>':''}${fl.renew==null&&!(fl.missing&&canEdit())?'<i style="background:var(--ok)"></i>':''}</span></span><span class="xs muted">${esc(fl.tenant.name.split(' ')[0])} 様</span>${fl.renew!=null?`<span class="xs" style="color:var(--warn);font-weight:700">更新まで${fl.renew}日</span>`:''}</button>`; }).join('')}</div></div>`).join('')}`;
+        : `<button class="unit" data-act="open-room" data-id="${r.id}"><span class="no">${r.no}<span class="dots">${fl.renew!=null?`<i style="background:${fl.teiki?'var(--warn)':'var(--accent)'}"></i>`:''}${fl.missing&&canEdit()?'<i style="background:var(--muted)"></i>':''}${fl.renew==null&&!(fl.missing&&canEdit())?'<i style="background:var(--ok)"></i>':''}</span></span><span class="xs muted">${esc(fl.tenant.name.split(' ')[0])} 様</span>${fl.renew!=null?`<span class="xs" style="color:${fl.teiki?'var(--warn)':'var(--accent)'};font-weight:700">${fl.teiki?`満了まで${fl.renew}日`:'自動更新予定'}</span>`:''}</button>`; }).join('')}</div></div>`).join('')}`;
   } else if (S.ptab === 'common'){
     const pw = works.filter(w => w.propId === p.id && w.target.type === 'common');
     body = `<section class="card"><h3>中長期案件の進み具合</h3><div class="grid3" style="text-align:center">
@@ -396,6 +410,18 @@ function vProperty(){
         return `<section class="card" style="gap:6px"><div class="between"><h3 style="font-size:15px">${esc(part)}</h3>${open.length?open.map(w=>`${kindChip(w)}`).join(''):'<span class="chip c-gray">進行中なし</span>'}</div>
           ${ws.map(w => `<button class="row" data-act="open-work" data-id="${w.id}"><span class="grow"><span class="t">${esc(w.title)}</span><span class="s">${esc(w.id)} ・ ${stageName(w)}</span></span>${stageChip(w)}${I.chev}</button>`).join('') || '<span class="xs muted">工事の記録はまだありません</span>'}
           ${canEdit()?`<button class="btn sm ghost" data-act="new-work" data-target="common" data-part="${esc(part)}" style="align-self:flex-start">＋ 工事を登録</button>`:''}</section>`; }).join('')}`;
+  } else if (S.ptab === 'docs'){
+    const layouts = [...new Set(p.rooms.map(r => r.layout))].filter(x => x && x !== '—');
+    const sec = (title, folder, items) => `<section class="card" style="gap:0"><div class="between" style="padding-bottom:6px"><h2>${title}</h2><span class="xs muted">${folder}</span></div>
+      ${items.map(([t,s]) => `<button class="row" data-act="view-thumb" data-title="${esc(t)}"><img class="thumb" src="${docThumb(t)}" alt=""><span class="grow"><span class="t">${esc(t)}</span><span class="s">${esc(s)}</span></span>${I.chev}</button>`).join('')}
+      ${canEdit()?`<button class="btn sm ghost" data-act="toast" data-v="図面・資料の追加は書類アップロードと同じ流れです（デモでは省略）" style="align-self:flex-start;margin-top:8px">＋ 追加</button>`:''}</section>`;
+    body = `<section class="card" style="gap:6px"><h2>建物の基本情報</h2><div class="grid2"><span class="kv"><span>所在地</span><span>${esc(p.addr)}</span></span><span class="kv"><span>構造・築年</span><span>${esc(p.spec)}</span></span><span class="kv"><span>区画数</span><span>${p.rooms.length}区画</span></span><span class="kv"><span>管理のしかた</span><span>${p.mode==='team'?'チーム管理':'個人管理'}</span></span></div></section>`
+      + sec('管理・保守の契約','000.建物マスタ情報 / 01.建物契約', [['PM契約書（建物管理）','PDF 6ページ ・ 2024/04 ・ 自動更新'],['BM契約書（建物維持管理）','PDF 10ページ ・ 2024/04'],['自家用電気工作物 保守点検契約','PDF ・ 2025/04'],['エレベーター保守契約','PDF ・ 2023/10']])
+      + sec('購入・所有・管理体制','000.建物マスタ情報', [['購入時資料','PDF ・ 重要事項説明書・登記簿・売買契約書'],['管理体制検討資料','PDF ・ 2024/02'],['所有者変更・管理会社変更手続き','PDF ・ 2024/03']])
+      + sec('防災・法定書類','000.建物マスタ情報', [['消防計画（共同住宅）','PDF ・ 2026/11 作成'],['消防計画 作成要領','PDF ・ 2026/11']])
+      + sec('建物図面','080.図面データ', [['竣工図（意匠）','PDF 48ページ ・ 2008/03'],['配置図','PDF ・ 2008/03'],['駐車場配置図','PDF・Excel ・ 2026/06']])
+      + sec('間取図','081.間取図データ ・ 部屋カルテからも見られます', layouts.map(l => [`${l} 間取図`, `${p.rooms.filter(r=>r.layout===l).map(r=>r.no).slice(0,6).join('・')}号室 など`]))
+      + `<section class="card"><div class="between"><h2>物件写真</h2><span class="xs muted">082.物件写真</span></div><div class="photos">${['外観','エントランス','共用廊下','駐車場','ゴミ置場','屋上'].map((l,k)=>`<button data-act="view-site" data-title="${l}" aria-label="${l}の写真を拡大"><img src="${sitePhotoCached(l, p.hue + k*12)}" alt="${l}"></button>`).join('')}</div><span class="xs muted">募集用の写真や定期巡回の写真もここにまとめます。</span></section>`;
   } else {
     body = worksList(works.filter(w => w.propId === p.id));
   }
@@ -417,19 +443,25 @@ function vRoom(){
       const fl = roomFlags(r);
       const typesHave = new Set(t.docs.map(d => d.type));
       const show = DOC_TYPES.filter(x => x !== 'その他' && (typesHave.has(x) || REQUIRED.includes(x) || x==='更新・覚書' || (x==='駐車場使用契約書' && t.parking)));
-      body = `<section class="card"><div class="between"><div style="display:flex;flex-direction:column"><span class="xs muted">契約者（契約中）</span><span style="font-size:17px;font-weight:700">${esc(t.name)} 様</span></div>${fl.renew!=null?`<span class="chip c-warn">更新まで${fl.renew}日</span>`:'<span class="chip c-ok">契約中</span>'}</div>
-          <div class="grid2"><span class="kv"><span>契約期間</span><span>${fmt(t.start)}〜${fmt(t.end)}</span></span><span class="kv"><span>賃料</span><span>${yen(t.rent)}</span></span><span class="kv"><span>保証会社</span><span>${esc(t.guarantor)}</span></span><span class="kv"><span>駐車場</span><span>${t.parking?esc(t.parking):'なし'}</span></span></div></section>
-        <section class="card" style="gap:0"><div class="between" style="padding-bottom:6px"><h2>契約書類</h2><span class="small muted">${show.filter(x=>typesHave.has(x)).length} / ${show.length} 登録済み</span></div>
+      body = `<section class="card"><div class="between"><div style="display:flex;flex-direction:column"><span class="xs muted">契約者（契約中）</span><span style="font-size:17px;font-weight:700">${esc(t.name)} 様</span></div>${fl.renew!=null?(fl.teiki?`<span class="chip c-warn">期間満了まで${fl.renew}日</span>`:`<span class="chip c-acc">${fmt(t.end)} 自動更新予定</span>`):'<span class="chip c-ok">契約中</span>'}</div>
+          <div class="grid2"><span class="kv"><span>契約期間</span><span>${fmt(t.start)}〜${fmt(t.end)}</span></span><span class="kv"><span>契約の種類</span><span>${esc(t.ctype||'普通借家')}${t.ctype==='定期借家'?'（再契約型）':'（自動更新）'}</span></span><span class="kv"><span>${t.ctype==='定期借家'?'期間満了日':'更新日'}（お知らせ）</span><span>${fmt(t.end)}（90日前）</span></span><span class="kv"><span>賃料 / 共益費</span><span>${yen(t.rent)} / ${yen(t.kyoeki||0)}</span></span><span class="kv"><span>敷金</span><span>${yen(t.deposit||0)}</span></span><span class="kv"><span>保証会社</span><span>${esc(t.guarantor)}</span></span><span class="kv"><span>駐車場</span><span>${t.parking?esc(t.parking):'なし'}</span></span></div>
+          ${t.updatedByAi?`<span class="chip c-teal" style="align-self:flex-start">${esc(t.updatedByAi)}</span>`:''}
+          <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px"><span class="small" style="font-weight:700;display:flex;align-items:center;gap:6px">${I.lock}本人確認用（電話などで確認するとき）</span>
+            ${canEdit() ? t.ids.map(i => `<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="chip c-gray" style="min-width:68px;justify-content:center">${esc(i.role)}</span><span style="display:flex;flex-direction:column;min-width:0;flex:1"><span style="font-weight:500">${esc(i.name)}</span><span class="small" style="${i.birth?'':'color:var(--muted)'}">${i.birth ? birthLine(i.birth) : '本人確認書類が未保管のため不明'}</span></span></div>`).join('')
+              : '<div class="lock">'+I.lock+'生年月日・干支は管理者だけが見られます。</div>'}
+          </div></section>
+        <section class="card" style="gap:0"><div class="between" style="padding-bottom:6px"><h2>契約書類</h2><span class="small muted">${show.filter(x=>typesHave.has(x)).length} / ${show.length} 保管済み</span></div>
           ${show.map(x => { const ds = t.docs.filter(d => d.type === x); return ds.length ? ds.map(d=>docRow(d)).join('') :
-            `<button class="row" data-act="${canEdit()?'upload':'noop'}" data-ctx="tenancy" data-doctype="${esc(x)}"><span class="ico" style="border:1px dashed var(--muted);color:var(--muted)">＋</span><span class="grow"><span class="t">${esc(x)}</span><span class="s" style="color:${x==='更新・覚書'?'var(--muted)':'var(--bad)'}">${x==='更新・覚書'?`${fmt(t.end).slice(0,7)} 更新時に登録`:'未登録'}</span></span>${canEdit()?'<span class="small" style="color:var(--accent);font-weight:700">追加</span>':''}</button>`; }).join('')}
+            `<button class="row" data-act="${canEdit()?'upload':'noop'}" data-ctx="tenancy" data-doctype="${esc(x)}"><span class="ico" style="border:1px dashed var(--muted);color:var(--muted)">＋</span><span class="grow"><span class="t">${esc(x)}</span><span class="s" style="color:var(--muted);${x==='更新・覚書'?'':'font-weight:700'}">${x==='更新・覚書'?`${fmt(t.end).slice(0,7)} 更新時に保管`:'未保管'}</span></span>${canEdit()?'<span class="small" style="color:var(--accent);font-weight:700">追加</span>':''}</button>`; }).join('')}
           ${t.docs.filter(d=>!show.includes(d.type)).map(d=>docRow(d)).join('')}
         </section>
         <section class="card" style="gap:0"><div class="between" style="padding-bottom:6px"><h2 style="display:flex;align-items:center;gap:6px">${I.lock}本人確認書類</h2><span class="xs muted">${canEdit()?'閲覧は記録されます':''}</span></div>
           ${canEdit() ? t.ids.map(i => i.imgs.length ? `<button class="row" data-act="view-id" data-id="${i.id}"><span class="ico c-acc" style="border-radius:50%">${esc(i.role[0])}</span><span class="grow"><span class="t">${esc(i.role)} ${esc(i.name)}</span><span class="s">${esc(i.doc)}</span></span><span style="display:flex;gap:4px">${i.imgs.map(im=>`<img src="${im.src||idThumb(im.label)}" alt="" style="width:40px;height:28px;border-radius:4px;object-fit:cover">`).join('')}</span></button>`
-            : `<button class="row" data-act="upload" data-ctx="id" data-idid="${i.id}"><span class="ico c-bad" style="border-radius:50%">${esc(i.role[0])}</span><span class="grow"><span class="t">${esc(i.role)} ${esc(i.name)}</span><span class="s" style="color:var(--bad);font-weight:700">未登録</span></span><span class="small" style="color:var(--accent);font-weight:700">撮影する</span></button>`).join('')
+            : `<button class="row" data-act="upload" data-ctx="id" data-idid="${i.id}"><span class="ico c-gray" style="border-radius:50%">${esc(i.role[0])}</span><span class="grow"><span class="t">${esc(i.role)} ${esc(i.name)}</span><span class="s" style="font-weight:700">未保管</span></span><span class="small" style="color:var(--accent);font-weight:700">撮影する</span></button>`).join('')
             : `<div class="lock">${I.lock}本人確認書類は管理者だけが見られます。</div>`}
         </section>`;
     }
+    if (r.layout && r.layout !== '—') body += `<section class="card" style="gap:0"><h2 style="padding-bottom:6px">間取図・部屋の写真</h2><button class="row" data-act="view-thumb" data-title="${esc(r.layout)} 間取図"><img class="thumb" src="${docThumb(r.layout + ' 間取図')}" alt=""><span class="grow"><span class="t">${esc(r.layout)} 間取図</span><span class="s">${r.area}㎡ ・ 物件の「建物マスタ・図面」と共通</span></span>${I.chev}</button></section>`;
     const past = r.tenancies.filter(t => !t.current);
     body += `<section class="card" style="gap:0"><h2 style="padding-bottom:6px">入居者の履歴</h2>${past.length ? past.map(t => `<div class="row"><span class="grow"><span class="t">${esc(t.name)}</span><span class="s">${fmt(t.start)}〜${fmt(t.end)}（${esc(t.ended)}） ・ 書類 ${t.docs.length}件</span></span><span class="chip c-gray">アーカイブ</span></div>`).join('') : '<p class="empty">過去の入居者はいません</p>'}</section>`;
   } else {
@@ -571,8 +603,42 @@ function viewer(imgs, cap){
 let U = null;
 function openUpload(ctx, extra){
   const r = room(); const w = work();
-  U = {ctx, files:[], doctype: extra.doctype || '賃貸借契約書', idid: extra.idid || null, phase: w && w.stage === 0 ? 'before' : (w && isDone(w) ? 'after' : 'during'), merge:true};
+  U = {ctx, files:[], doctype: extra.doctype || '賃貸借契約書', idid: extra.idid || null, phase: w && w.stage === 0 ? 'before' : (w && isDone(w) ? 'after' : 'during'), merge:true, ocr:null};
   drawUpload();
+}
+const OCR_DOCS = ['賃貸借契約書','更新・覚書'];
+const wantsOcr = () => U && U.files.length && (U.ctx === 'id' || (U.ctx === 'tenancy' && OCR_DOCS.includes(U.doctype)));
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0,10); }
+function addYears(d, n){ const x = new Date(d); x.setFullYear(x.getFullYear() + n); return x.toISOString().slice(0,10); }
+/* demo stand-in for AI reading: fills plausible values from the room's record; a real build sends the image/PDF to an OCR + AI service */
+function startOcr(){
+  if (!wantsOcr()) { if (U) U.ocr = null; return; }
+  const key = U.ctx + U.doctype; if (U.ocr && U.ocr.key === key) return;
+  U.ocr = {key, status:'reading', fields:null}; drawUpload();
+  setTimeout(() => {
+    if (!U || !U.ocr || U.ocr.key !== key) return;
+    const t = room().tenancies.find(t => t.current);
+    if (U.ctx === 'id'){
+      const i = t.ids.find(i => i.id === U.idid); const k = t.ids.indexOf(i);
+      U.ocr.fields = [['name','氏名','text',i.name],['birth','生年月日','date',i.birth || mockBirth(i.role, k + 3)],['doc','書類の種類','text',i.doc || '運転免許証']];
+      U.ocr.unsure = ['birth'];
+    } else if (U.doctype === '更新・覚書'){
+      const s = addDays(t.end, 1); U.ocr.fields = [['name','契約者','text',t.name],['start','更新後の開始日','date',s],['end','更新後の満了日（更新日）','date',addDays(addYears(s,2),-1)],['rent','賃料（円）','number',t.rent],['kyoeki','共益費（円）','number',t.kyoeki||0],['fee','更新料（円）','number',t.rent]];
+      U.ocr.unsure = ['fee'];
+    } else {
+      U.ocr.fields = [['name','契約者','text',t.name],['start','契約開始日','date',t.start],['end','契約満了日（更新日）','date',t.end],['rent','賃料（円）','number',t.rent],['kyoeki','共益費（円）','number',t.kyoeki||0],['deposit','敷金（円）','number',t.deposit||0]];
+      U.ocr.unsure = ['deposit'];
+    }
+    U.ocr.status = 'done'; drawUpload();
+  }, 1400);
+}
+function ocrCard(){
+  if (!U.ocr) return '';
+  if (U.ocr.status === 'reading') return `<div class="card" style="padding:12px;border:2px solid var(--teal)" role="status"><span class="small" style="font-weight:700;color:var(--teal)">AIが読み取り中…</span><span class="xs muted">${U.ctx==='id'?'氏名と生年月日':'契約者・契約期間・賃料・共益費・敷金'}を探しています</span></div>`;
+  return `<div class="card" style="padding:12px;border:2px solid var(--teal);gap:8px"><div class="between"><span class="small" style="font-weight:700;color:var(--teal)">AIが読み取った内容</span><span class="chip c-warn">確認してください</span></div>
+    ${U.ocr.fields.map(([k,l,type,v]) => `<label class="field" style="font-size:12px">${l}${U.ocr.unsure.includes(k)?' <span class="chip c-warn" style="font-weight:700">読み取りに自信なし</span>':''}<input id="ocr-${k}" data-ocr="${k}" type="${type}" value="${esc(v)}" style="${U.ocr.unsure.includes(k)?'border-color:var(--warn)':''}"></label>`).join('')}
+    ${U.ctx==='id' ? (() => { const b = (U.ocr.fields.find(f=>f[0]==='birth')||[])[3]; return b ? `<span class="small">入居者欄の表示：<b>${esc(birthLine(b))}</b></span>` : ''; })() : '<span class="xs muted">確定すると部屋カルテの契約情報が更新され、満了日の90日前・60日前にお知らせが届きます。</span>'}
+    <span class="xs muted">デモでは読み取りを模擬しています（製品版ではAIが書類の文字を読み取ります）。</span></div>`;
 }
 function guessType(name){ const n = name.toLowerCase(); if (/重要|重説/.test(name)) return '重要事項説明書'; if (/駐車/.test(name)) return '駐車場使用契約書'; if (/保証/.test(name)) return '保証会社契約書'; if (/更新|覚書/.test(name)) return '更新・覚書'; if (/契約/.test(name)) return '賃貸借契約書'; return null; }
 function autoName(){
@@ -605,8 +671,9 @@ function drawUpload(){
     ${U.ctx==='tenancy' ? `<div class="field">書類の種類<div class="chips">${DOC_TYPES.map(t=>`<button class="pill" type="button" data-act="u-type" data-v="${t}" aria-pressed="${U.doctype===t}">${t}</button>`).join('')}</div></div>` : ''}
     ${U.ctx==='work' ? `<div class="field">報告の段階<div class="chips">${PHASES.map(([k,l])=>`<button class="pill" type="button" data-act="u-phase" data-v="${k}" aria-pressed="${U.phase===k}">${l}</button>`).join('')}</div></div>` : ''}
     ${U.ctx==='id' ? `<div class="lock">${I.lock}本人確認書類はアプリ内で暗号化して保管し、ドライブには同期しません。マイナンバーの裏面や保険証の記号番号は写さないでください。</div>` : ''}
+    ${ocrCard()}
     <div class="card" style="gap:6px;padding:12px"><span class="small" style="font-weight:700">保存名と保存先（自動）</span><span class="mono">${esc(autoName())}${U.ctx==='work'?'':'.pdf'}</span><span class="xs muted">${U.ctx==='id'?'アプリ内のみ':'Googleドライブ / '+esc(drivePath())}</span></div>
-    <button class="btn" data-act="save-upload" ${U.files.length?'':'disabled'}>保存${U.ctx==='id'?'':'してドライブに同期'}</button>
+    <button class="btn" data-act="save-upload" ${U.files.length && !(U.ocr && U.ocr.status==='reading')?'':'disabled'}>${U.ocr && U.ocr.status==='done' ? '内容を確定して保存' : '保存'}${U.ctx==='id'?'':'してドライブに同期'}</button>
   </div></div>`;
 }
 async function readFiles(list){
@@ -633,6 +700,7 @@ async function readFiles(list){
     } catch(err){ entry.error = true; if (!entry.thumb) entry.thumb = docThumb(isPdf ? 'PDF' : '画像'); }
     drawUpload();
   }
+  startOcr();
 }
 function pushSync(file, path, skip){
   const s = {file, path, status: skip ? 'skip' : 'syncing'}; syncLog.push(s);
@@ -646,8 +714,13 @@ function saveUpload(){
     pushSync(`${name}（${U.files.length}枚）`, path);
   } else {
     const r = room(); const t = r.tenancies.find(t=>t.current);
-    if (U.ctx === 'id'){ const i = t.ids.find(i=>i.id===U.idid); i.doc = i.doc || (U.files[0].kind==='pdf'?'本人確認書類（PDF）':'運転免許証'); i.imgs = U.files.map(f => ({label:f.name, src:f.thumb})); pushSync(name, '本人確認書類はドライブに同期しません', true); }
+    const F = {}; if (U.ocr && U.ocr.status === 'done') U.ocr.fields.forEach(([k]) => { const el = document.getElementById('ocr-' + k); F[k] = el ? el.value : ''; });
+    if (U.ctx === 'id'){ const i = t.ids.find(i=>i.id===U.idid); i.doc = F.doc || i.doc || (U.files[0].kind==='pdf'?'本人確認書類（PDF）':'運転免許証'); if (F.name) i.name = F.name; if (F.birth) i.birth = F.birth; i.imgs = U.files.map(f => ({label:f.name, src:f.thumb})); pushSync(name, '本人確認書類はドライブに同期しません', true); }
     else {
+      if (F.start){
+        if (F.name) t.name = F.name; t.start = F.start; t.end = F.end || t.end; t.rent = +F.rent || t.rent; t.kyoeki = +F.kyoeki || 0; if (F.deposit) t.deposit = +F.deposit;
+        t.updatedByAi = `${U.doctype}のAI読み取りで更新（${fmt(TODAY)} 確定）`;
+      }
       const imgs = U.files.filter(f=>f.kind==='img'); const pdfs = U.files.filter(f=>f.kind==='pdf');
       const mk = (fs, kind, pages) => ({id:nid('d'), type:U.doctype, date:TODAY.toISOString().slice(0,10), kind, pages, thumb:fs[0].thumb, fulls:fs.map(f=>f.full||f.thumb), name, fresh:true});
       if (imgs.length) { if (U.merge) t.docs.push(mk(imgs,'pdf',imgs.length)); else imgs.forEach(f => t.docs.push(mk([f],'img',1))); }
@@ -655,7 +728,9 @@ function saveUpload(){
       pushSync(name + '.pdf', path);
     }
   }
-  closeLayer(); U = null; render(); toast(S.role==='vendor' ? '写真を報告しました。管理者に通知されます' : '保存しました。ドライブに同期しています');
+  const hadOcr = U.ocr && U.ocr.status === 'done'; const ctx = U.ctx;
+  closeLayer(); U = null; render();
+  toast(S.role==='vendor' ? '写真を報告しました。管理者に通知されます' : hadOcr ? (ctx==='id' ? '生年月日を登録しました。入居者欄に表示されます' : '契約情報を確定しました。更新日の90日前にお知らせします') : '保存しました。ドライブに同期しています');
 }
 
 function openNewWork(target, kind, part){
@@ -697,13 +772,15 @@ document.addEventListener('click', e => {
     case 'close-sheet': closeLayer(); U = null; break;
     case 'sheet-bg': if (e.target === a){ closeLayer(); U = null; } break;
     case 'rm-file': U.files.splice(+a.dataset.i, 1); drawUpload(); break;
-    case 'u-type': U.doctype = v; drawUpload(); break;
+    case 'u-type': U.doctype = v; U.ocr = null; drawUpload(); startOcr(); break;
     case 'u-phase': U.phase = v; drawUpload(); break;
     case 'merge': U.merge = a.checked; break;
     case 'save-upload': saveUpload(); break;
     case 'view-doc': { const d = props.flatMap(p=>p.rooms).flatMap(r=>r.tenancies).flatMap(t=>t.docs).find(d=>d.id===id); viewer(d.fulls || [d.thumb || docThumb(d.type)], `${d.type}（${fmt(d.date)}）`); break; }
     case 'view-id': { const i = props.flatMap(p=>p.rooms).flatMap(r=>r.tenancies).flatMap(t=>t.ids).find(i=>i.id===id); viewer(i.imgs.map(im=>im.src||idThumb(im.label)), `${i.role} ${i.name} ・ この閲覧は記録されました`); break; }
     case 'view-photo': { const w = work(); const all = [...w.photos.before, ...w.photos.during, ...w.photos.after]; const ph = all.find(p=>p.id===id); viewer([ph.src], `${w.title} ・ ${ph.from}`); break; }
+    case 'view-thumb': viewer([docThumb(a.dataset.title)], a.dataset.title + '（サンプル）'); break;
+    case 'view-site': { const p = prop(); const k = ['外観','エントランス','共用廊下','駐車場','ゴミ置場','屋上'].indexOf(a.dataset.title); viewer([sitePhotoCached(a.dataset.title, p.hue + k*12)], `${p.name} ・ ${a.dataset.title}`); break; }
     case 'advance': { const w = work(); const st = w.kind==='long'?LONG_STAGES:SPOT_STAGES; w.stage = Math.min(w.stage+1, st.length-1); w.log.push([TODAY.toISOString().slice(0,10), `「${st[w.stage]}」に進めました`]); render(); toast(`「${st[w.stage]}」に進めました`); break; }
     case 'simulate': { const w = work(); const ph = w.stage === 0 ? 'before' : isDone(w) ? 'after' : 'during'; const lab = PHASES.find(p=>p[0]===ph)[1];
       for (let k = 0; k < 3; k++) w.photos[ph].push({id:nid('ph'), src:sitePhoto(`${lab} ${w.title.slice(0,8)} ${k+1}`, 20 + k*40), from:'写真報告アプリ（架空建装）'});
@@ -723,6 +800,11 @@ document.addEventListener('change', e => {
   if (t.matches('[data-file]') && t.files.length && U){ readFiles([...t.files]); }
   if (t.matches('[data-act="setrole"]')){ const m = members.find(m=>m.id===t.dataset.id); m.role = t.value; render(); toast(`${m.name}を「${ROLE_LABEL[m.role]}」にしました（共有ドライブにも反映）`); }
   if (t.id === 'u-merge' && U){ U.merge = t.checked; }
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.matches('[data-ocr]') || !U || !U.ocr || !U.ocr.fields) return;
+  const f = U.ocr.fields.find(f => f[0] === t.dataset.ocr); if (f) f[3] = t.value;
+  if (t.dataset.ocr === 'birth' && t.value){ const s = t.closest('.card').querySelector('.small b'); if (s) s.textContent = birthLine(t.value); }
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
