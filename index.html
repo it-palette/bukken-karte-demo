@@ -30,7 +30,7 @@
   --long:#B3A0F2; --long-soft:#2A2340; --spot:#6CC6EA; --spot-soft:#14303C; --teal:#5FD0C2; --teal-soft:#123230;
   --shadow:0 6px 20px rgba(0,0,0,.4); color-scheme:dark}
 html,body{height:100%}
-body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
 *{box-sizing:border-box}
 button,input,select{font:inherit;color:inherit}
@@ -38,30 +38,30 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
-.rolebar{display:flex;align-items:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--sunk);font-size:12px;color:var(--muted);flex-wrap:wrap}
+.rolebar{display:flex;align-items:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--sunk);font-size:14px;color:var(--muted);flex-wrap:wrap}
 .rolebar .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px}
-.rolebar .seg button{border:0;background:transparent;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted);min-height:30px}
+.rolebar .seg button{border:0;background:transparent;border-radius:999px;padding:4px 10px;font-size:14px;color:var(--muted);min-height:30px}
 .rolebar .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
-.sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px}
+.sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px}
 .sync .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .sync.busy .dot{background:var(--warn);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.3}}
 @media (prefers-reduced-motion: reduce){.sync.busy .dot{animation:none}}
 .head{display:flex;align-items:center;gap:4px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px));min-height:60px}
-.head h1{font-size:18px;margin:0;font-weight:700;line-height:1.3;text-wrap:balance}
-.head .sub{font-size:11px;color:var(--muted)}
+.head h1{font-size:21px;margin:0;font-weight:700;line-height:1.3;text-wrap:balance}
+.head .sub{font-size:13px;color:var(--muted)}
 .head .titles{flex:1;min-width:0;display:flex;flex-direction:column}
-.brand{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.brand{font-size:14px;color:var(--accent);font-weight:700;letter-spacing:.06em}
 .iconbtn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--fg);flex:none}
 .iconbtn:hover{background:var(--sunk)}
 .tabs{display:flex;gap:2px;overflow-x:auto;padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));scrollbar-width:none}
-.tabs button{border:0;background:transparent;padding:10px 12px;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button{border:0;background:transparent;padding:10px 12px;font-size:15px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
 .tabs button[aria-selected="true"]{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
 .tabs.two{display:grid;grid-template-columns:1fr 1fr}
 main{padding:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.card h2{font-size:15px;margin:0;font-weight:700}
-.card h3{font-size:13px;margin:0;font-weight:700}
+.card h2{font-size:18px;margin:0;font-weight:700}
+.card h3{font-size:16px;margin:0;font-weight:700}
 .row{display:flex;align-items:center;gap:12px;min-height:48px;min-width:0}
 .row + .row{border-top:1px solid var(--line)}
 [hidden]{display:none !important}
@@ -73,43 +73,43 @@ main{padding:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(saf
 details:not([open]) > summary .caret{transform:rotate(-90deg)}
 .sec-body{display:flex;flex-direction:column;gap:0;margin-top:6px}
 .grp-body{display:flex;flex-direction:column;gap:10px}
-.tick{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:none;display:grid;place-items:center;flex:none;color:transparent;font-weight:700;font-size:14px;padding:0}
+.tick{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:none;display:grid;place-items:center;flex:none;color:transparent;font-weight:700;font-size:16px;padding:0}
 .tick[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
 .row .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.row .t{font-size:14px;font-weight:500;overflow-wrap:anywhere}
-.row .s{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.row .t{font-size:16px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+.row .s{font-size:13.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 button.row,a.row{width:100%;border:0;background:transparent;text-align:left;padding:0;color:inherit;text-decoration:none}
 .between{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .muted{color:var(--muted)}
-.small{font-size:12px}
-.xs{font-size:11px}
-.label{font-size:12.5px;color:var(--muted);font-weight:500;padding:0 4px}
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.small{font-size:14px}
+.xs{font-size:13px}
+.label{font-size:14.5px;color:var(--muted);font-weight:500;padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
 .c-ok{background:var(--ok-soft);color:var(--ok)} .c-warn{background:var(--warn-soft);color:var(--warn)} .c-bad{background:var(--bad-soft);color:var(--bad)}
 .c-acc{background:var(--accent-soft);color:var(--accent-strong)} .c-long{background:var(--long-soft);color:var(--long)} .c-spot{background:var(--spot-soft);color:var(--spot)}
 .c-teal{background:var(--teal-soft);color:var(--teal)} .c-gray{background:var(--sunk);color:var(--muted)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:12.5px;min-height:36px}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:14.5px;min-height:36px}
 .pill[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
-.btn{border:0;border-radius:14px;min-height:50px;padding:0 18px;font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn{border:0;border-radius:14px;min-height:50px;padding:0 18px;font-weight:700;font-size:17px;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.ghost{background:var(--surface);color:var(--accent);border:1px solid var(--accent)}
 .btn.danger{background:var(--bad);color:#fff}
-.btn.sm{min-height:40px;font-size:13px;border-radius:10px;padding:0 12px}
+.btn.sm{min-height:40px;font-size:15px;border-radius:10px;padding:0 12px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:11px;font-weight:700}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:13px;font-weight:700}
 .thumb{width:40px;height:52px;border-radius:5px;flex:none;object-fit:cover;background:var(--sunk);border:1px solid var(--line)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
 .unit{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;text-align:left;min-height:68px;color:inherit}
 .unit.vacant{background:transparent;border-style:dashed}
-.unit .no{font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.unit .no{font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
 .dots{display:flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;display:block}
 .prop{display:flex;gap:14px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;width:100%;color:inherit}
 .prop .pic{width:68px;height:68px;border-radius:12px;display:grid;place-items:center;flex:none}
-.kv{display:flex;flex-direction:column;gap:1px;font-size:12px}.kv span:first-child{color:var(--muted)}.kv span:last-child{font-weight:500}
+.kv{display:flex;flex-direction:column;gap:1px;font-size:14px}.kv span:first-child{color:var(--muted)}.kv span:last-child{font-weight:500}
 .stages{display:grid;gap:4px}
-.stages div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}
+.stages div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
 .stages div i{display:block;height:6px;width:100%;border-radius:3px;background:var(--line)}
 .stages div.done{color:var(--accent);font-weight:700}.stages div.done i{background:var(--accent)}
 .stages div.now{color:var(--warn);font-weight:700}.stages div.now i{background:var(--warn)}
@@ -121,41 +121,41 @@ button.row,a.row{width:100%;border:0;background:transparent;text-align:left;padd
 .tl .rail b{width:12px;height:12px;border-radius:50%;margin-top:18px;background:var(--muted)}
 .tl .rail span{flex:1;width:2px;background:var(--line)}
 .tl .card{flex:1;margin-bottom:10px}
-.tree{font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+.tree{font-size:14.5px;display:flex;flex-direction:column;gap:2px}
 .tree div{display:flex;align-items:center;gap:6px;min-height:24px;overflow-wrap:anywhere}
 .tree .hl{background:var(--accent-soft);border-radius:6px}
 .fold{width:15px;height:15px;flex:none}
 .nav{position:fixed;left:0;right:0;margin:0 auto;bottom:0;width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));z-index:25}
-.nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);min-height:52px;justify-content:center}
+.nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);min-height:52px;justify-content:center}
 .nav button[aria-current="page"]{color:var(--accent);font-weight:700}
 .nav .fab{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;margin:-22px auto 0;box-shadow:var(--shadow)}
 .nav button[disabled]{opacity:.35}
 .sheet-bg{position:fixed;inset:0;background:rgba(10,15,22,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 0}
-.field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700}
-.field input,.field select{font-weight:400;font-size:15px;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-weight:700}
+.field input,.field select{font-weight:400;font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface)}
 .src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.src label{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;cursor:pointer;text-align:center;padding:4px}
+.src label{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;cursor:pointer;text-align:center;padding:4px}
 .src label:hover{border-color:var(--accent)}
 .src input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .pv{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .pv figure{margin:0;flex:none;width:92px;display:flex;flex-direction:column;gap:4px;position:relative}
 .pv img{width:92px;height:120px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff}
-.pv figcaption{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pv .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--sunk);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.pv figcaption{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--sunk);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
 .viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 .viewer img{max-height:72vh;max-width:100%;border-radius:6px;background:#fff}
-.viewer .cap{color:#fff;font-size:13px;text-align:center}
-.lock{display:flex;align-items:center;gap:8px;background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}
-.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:12px}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-size:13px}
+.viewer .cap{color:#fff;font-size:15px;text-align:center}
+.lock{display:flex;align-items:center;gap:8px;background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.empty{font-size:14.5px;color:var(--muted);text-align:center;padding:12px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-size:15px}
 .toggle input{width:22px;height:22px;flex:none}
-.notice{font-size:12px;background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px}
-.demo-note{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 8px}
-.perm{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:6px 4px;font-size:11.5px;align-items:center}
+.notice{font-size:14px;background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px}
+.demo-note{font-size:13px;color:var(--muted);text-align:center;padding:4px 0 8px}
+.perm{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:6px 4px;font-size:13.5px;align-items:center}
 .perm b{text-align:center}.perm span:not(:first-child){text-align:center}
 </style>
 </head>
@@ -528,7 +528,7 @@ function autoTodos(){
 const todoLink = td => { const p = props.find(p => p.id === td.propId); if (!p) return ''; const r = td.roomId && p.rooms.find(r => r.id === td.roomId); const w = td.workId && works.find(w => w.id === td.workId);
   return [p.name, r ? unitName(r) : '', w ? w.title : ''].filter(Boolean).join(' ・ '); };
 function todoRow(td){
-  if (td.auto) return `<button class="row" ${td.act}><span class="ico c-long" style="font-size:11px">${td.auto==='工事'?'工':'点'}</span><span class="grow"><span class="t">${esc(td.text)}</span><span class="s">${td.due?md(td.due)+'まで ・ ':''}${esc(td.sub)} ・ 担当分を自動で表示</span></span>${I.chev}</button>`;
+  if (td.auto) return `<button class="row" ${td.act}><span class="ico c-long" style="font-size:13px">${td.auto==='工事'?'工':'点'}</span><span class="grow"><span class="t">${esc(td.text)}</span><span class="s">${td.due?md(td.due)+'まで ・ ':''}${esc(td.sub)} ・ 担当分を自動で表示</span></span>${I.chev}</button>`;
   const link = todoLink(td);
   return `<div class="row"><button class="tick" data-act="todo-toggle" data-id="${td.id}" aria-pressed="${td.done}" aria-label="${esc(td.text)}を${td.done?'未完了に戻す':'完了にする'}">✓</button>
     <button class="grow" data-act="todo-open" data-id="${td.id}" style="text-align:left;color:inherit;background:none;border:0;padding:0" ${link?'':'disabled'}><span class="t" style="${td.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(td.text)}</span><span class="s">${td.due?md(td.due)+'まで':'期限なし'}${link?' ・ '+esc(link):''}</span></button>${link&&!td.done?I.chev:''}</div>`;
@@ -546,7 +546,7 @@ const fsec = (key, title, chip, inner) => `<details class="card sec" data-key="$
 function propCard(p){ const occ = p.rooms.filter(r=>!r.vacant).length;
       const n = isCon(p) ? works.filter(w=>w.propId===p.id&&mine(w)&&!isDone(w)).length : p.rooms.reduce((a,r)=>a+(roomFlags(r).renew!=null||roomFlags(r).missing?1:0),0);
       return `<button class="prop" data-act="open-prop" data-id="${p.id}"><span class="pic" style="background:hsl(${p.hue} 40% 88%);color:hsl(${p.hue} 50% 32%)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/></svg></span>
-        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font-size:16px;font-weight:700">${esc(p.name)}</span><span class="xs muted">${esc(p.addr)} ・ ${p.rooms.length}区画${p.via==='pm'?` ・ 元請：${esc(vkey(p.prime))}`:''}</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font-size:17.5px;font-weight:700">${esc(p.name)}</span><span class="xs muted">${esc(p.addr)} ・ ${p.rooms.length}区画${p.via==='pm'?` ・ 元請：${esc(vkey(p.prime))}`:''}</span>
         <span class="chips">${stanceChip(p)}${p.mode==='team'?'<span class="chip c-acc">チーム</span>':'<span class="chip c-gray">個人</span>'}${isCon(p)?'':`<span class="chip c-ok">入居率 ${Math.round(occ/Math.max(1,p.rooms.length)*100)}%</span>`}${n?`<span class="chip c-acc">${isCon(p)?'進行中の工事':'お知らせ'} ${n}</span>`:''}${p.handover?`<span class="chip c-acc">${p.handover.status==='招待中'?'オーナー招待中':'引き渡し済み'}</span>`:''}</span></span></button>`; }
 function propGroups(list){
   const by = UI.groupBy || 'rel';
@@ -554,8 +554,8 @@ function propGroups(list){
   let groups;
   const closed = UI.closed;
   const grp = (key, head, ps) => `<details class="grp" data-key="${key}" ${closed[key] ? '' : 'open'}><summary><span style="flex:1;min-width:0;display:flex;flex-direction:column">${head}</span><span class="chip c-gray">${ps.length}件</span><svg class="caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body">${ps.map(propCard).join('')}</div></details>`;
-  if (by === 'client') groups = CLIENTS.map(c => ({c, ps: list.filter(p => clientOfP(p) === c)})).filter(g => g.ps.length).map(g => grp('c:' + g.c.id, `<b style="font-size:14.5px">${esc(g.c.name)}</b><span class="xs muted">${esc(g.c.kind)}${g.c.person ? ' ・ ' + esc(g.c.person) : ''}${g.c.tel ? ' ・ ' + esc(g.c.tel) : ''}</span>`, g.ps));
-  else groups = Object.keys(REL).map(k => ({k, ps: list.filter(p => relOf(p) === k)})).filter(g => g.ps.length).map(g => grp('r:' + g.k, `<b style="font-size:14.5px">${REL[g.k]}</b>`, g.ps));
+  if (by === 'client') groups = CLIENTS.map(c => ({c, ps: list.filter(p => clientOfP(p) === c)})).filter(g => g.ps.length).map(g => grp('c:' + g.c.id, `<b style="font-size:16.5px">${esc(g.c.name)}</b><span class="xs muted">${esc(g.c.kind)}${g.c.person ? ' ・ ' + esc(g.c.person) : ''}${g.c.tel ? ' ・ ' + esc(g.c.tel) : ''}</span>`, g.ps));
+  else groups = Object.keys(REL).map(k => ({k, ps: list.filter(p => relOf(p) === k)})).filter(g => g.ps.length).map(g => grp('r:' + g.k, `<b style="font-size:16.5px">${REL[g.k]}</b>`, g.ps));
   return toggle + groups.join('');
 }
 function vHome(){
@@ -580,7 +580,7 @@ function vHome(){
   const pOf = id => props.find(p => p.id === id);
   inspections.filter(x => inF(pOf(x.propId)) && !isCon(pOf(x.propId)) && !x.frequent && daysTo(x.next) >= 0 && daysTo(x.next) <= 30).forEach(x => reports.push({ico:'点', cls:'c-teal', t:`${fmt(x.next).slice(5)}に${x.name}の予定です`, s:`${pOf(x.propId).name} ・ ${x.vendor}が実施し、報告書はここに届きます`, act:`data-act="open-insp" data-id="${x.id}"`}));
   works.filter(w => inF(pOf(w.propId)) && !isCon(pOf(w.propId)) && w.kind === 'long' && w.stage === 2).forEach(w => asks.push({ico:'見', cls:'c-long', t:'見積が届いています', s:`${w.title} ・ 進めるか決めてください`, act:`data-act="open-work" data-id="${w.id}"`}));
-  const list = (xs, ask) => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}${ask?` <span class="chip c-warn" style="font-size:10px;vertical-align:2px">${a.chip||'ご判断ください'}</span>`:''}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
+  const list = (xs, ask) => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}${ask?` <span class="chip c-warn" style="font-size:12px;vertical-align:2px">${a.chip||'ご判断ください'}</span>`:''}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
   const tdIn = t => !t.propId || inF(pOf(t.propId));
   const open = [...autoTodos().filter(t => inF(pOf(t.propId))), ...todos.filter(t => !t.done && tdIn(t))].sort((a,b) => (a.due||'9999').localeCompare(b.due||'9999'));
   const done = todos.filter(t => t.done && tdIn(t));
@@ -627,7 +627,7 @@ function handoverCard(p){
 function facilityAreas(p){
   return `<section class="card" style="gap:0"><h3 style="padding-bottom:4px">エリア（教室・園庭など）</h3>
     ${p.rooms.map(r => { const n = works.filter(w => w.target.roomId === r.id && !isDone(w)).length;
-      return `<button class="row" data-act="open-room" data-id="${r.id}"><span class="ico c-gray" style="font-size:11px">${esc((r.floor||'・').slice(0,2))}</span><span class="grow"><span class="t">${esc(r.no)}</span><span class="s">${esc(r.floor||'')}${r.equip.length ? ' ・ ' + esc(r.equip.map(e => e[0]).join('・')) : ''}</span></span>${n ? `<span class="chip c-warn">工事 ${n}</span>` : ''}${I.chev}</button>`; }).join('')}
+      return `<button class="row" data-act="open-room" data-id="${r.id}"><span class="ico c-gray" style="font-size:13px">${esc((r.floor||'・').slice(0,2))}</span><span class="grow"><span class="t">${esc(r.no)}</span><span class="s">${esc(r.floor||'')}${r.equip.length ? ' ・ ' + esc(r.equip.map(e => e[0]).join('・')) : ''}</span></span>${n ? `<span class="chip c-warn">工事 ${n}</span>` : ''}${I.chev}</button>`; }).join('')}
     ${canEdit() ? '<button class="btn sm ghost" data-act="toast" data-v="エリアの追加はデモでは省略しています" style="align-self:flex-start;margin-top:8px">＋ エリアを追加</button>' : ''}</section>`;
 }
 function conRoomBody(r, p){
@@ -652,7 +652,7 @@ function subBlock(x, ctx){
   const cost = subs.flatMap(g => g.docs).filter(d => d.type === '見積書').reduce((a, d) => a + d.amount, 0);
   return `<section class="card" style="gap:8px;border:2px dashed var(--long)"><div class="between"><h3 style="display:flex;align-items:center;gap:6px">${I.lock}下請け（社内用）</h3><span class="chip c-long">${esc(client)}には表示されません</span></div>
     <span class="xs muted">下請けの見積書・報告書・写真をここに保管します。原価が分かるので、見られるのは自社のメンバーだけです。${esc(client)}に出すのは自社の見積と完了報告です。</span>
-    ${ctx === 'work' && cost ? `<div class="grid3" style="text-align:center">${[[x.cost ? yen(x.cost) : '作成中', `${client}への見積`, 'c-acc'], [yen(cost), '下請けの原価', 'c-gray'], [x.cost ? yen(x.cost - cost) : '—', '差額（粗利）', 'c-ok']].map(([v,l,c]) => `<span class="chip ${c}" style="flex-direction:column;padding:8px 4px;font-weight:500;white-space:normal"><b style="font-size:14px">${v}</b>${l}</span>`).join('')}</div>` : ''}
+    ${ctx === 'work' && cost ? `<div class="grid3" style="text-align:center">${[[x.cost ? yen(x.cost) : '作成中', `${client}への見積`, 'c-acc'], [yen(cost), '下請けの原価', 'c-gray'], [x.cost ? yen(x.cost - cost) : '—', '差額（粗利）', 'c-ok']].map(([v,l,c]) => `<span class="chip ${c}" style="flex-direction:column;padding:8px 4px;font-weight:500;white-space:normal"><b style="font-size:16px">${v}</b>${l}</span>`).join('')}</div>` : ''}
     ${subs.map(g => `<div style="display:flex;flex-direction:column"><div class="between" style="padding-top:4px"><span class="small" style="font-weight:700">${esc(g.vendor)}</span><span class="xs muted">${esc(g.scope || '')}</span></div>
       ${g.docs.map(d => `<div class="row"><button data-act="view-sub" data-id="${d.id}" aria-label="${esc(d.title)}を開く" style="padding:0;border:0;background:none"><img class="thumb" src="${subSrc(d)}" alt=""></button><span class="grow"><span class="t">${esc(d.title)}</span><span class="s">${d.type} ・ ${fmt(d.date)}${d.amount ? ' ・ ' + yen(d.amount) : ''}</span></span>${d.type === '見積書' ? '<span class="chip c-gray">社内のみ</span>' : d.toOwner ? '<span class="chip c-ok">報告に使用済み</span>' : `<button class="btn sm ghost" data-act="sub-to-owner" data-id="${d.id}" style="white-space:nowrap">報告に使う</button>`}</div>`).join('')}
       ${vlink(g.vendor)}</div>`).join('') || '<p class="empty">下請けはまだ登録されていません</p>'}
@@ -670,7 +670,7 @@ function conWorkCard(w){
 function openTodo(pre){
   const opt = (v, l) => `<option value="${v}" ${v === pre ? 'selected' : ''}>${esc(l)}</option>`;
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="todo" role="dialog" aria-modal="true" aria-label="やることを追加"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">やることを追加</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">やることを追加</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <label class="field">内容<input id="td-text" required placeholder="例：見積書を送る"></label>
     <label class="field">紐づけ先<select id="td-link">${opt('', '紐づけない')}${props.map(p => `<optgroup label="${esc(p.name)}">${opt('p:' + p.id, p.name + '（物件全体）')}${p.rooms.map(r => opt('r:' + r.id, `${p.name} ${unitName(r)}`)).join('')}</optgroup>`).join('')}<optgroup label="工事">${works.filter(w => !isDone(w)).map(w => opt('w:' + w.id, `${w.id} ${w.title}`)).join('')}</optgroup></select></label>
     <label class="field">期限<input id="td-due" type="date" value="2026-12-10"></label>
@@ -679,7 +679,7 @@ function openTodo(pre){
 function openHandover(){
   const p = prop(), who = p.btype === 'facility' ? '施主' : 'オーナー';
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="handover" role="dialog" aria-modal="true" aria-label="${who}を招待して引き渡す"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">${who}を招待して引き渡す</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">${who}を招待して引き渡す</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <label class="field">${who}のお名前<input id="ho-name" required value="${esc(p.ownerName || '')}"></label>
     <label class="field">メールアドレス<input id="ho-mail" type="email" placeholder="owner@example.com"></label>
     <div class="card" style="gap:6px;background:var(--sunk);border:0"><b class="small">引き渡すと</b><span class="xs">・最上位の管理者が${who}に移ります<br>・自社は「業者」として残り、担当の工事・点検の報告を続けます<br>・${p.mode === 'team' ? '共有ドライブの管理者を' + who + 'に変更します' : 'ファイル一式を' + who + 'のドライブへ移します'}<br>・下請けの見積など社内用の書類は移さず、自社に残ります</span></div>
@@ -688,7 +688,7 @@ function openHandover(){
 function openSubAdd(){
   const subs = VENDORS.filter(v => v.sub);
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="subadd" role="dialog" aria-modal="true" aria-label="下請けの書類を保管"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">下請けの書類を保管</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">下請けの書類を保管</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <label class="field">下請け業者<input id="sa-vendor" required list="sa-list" value="${esc(subs[0].name)}"><datalist id="sa-list">${subs.map(v => `<option value="${esc(v.name)}">`).join('')}</datalist></label>
     <span class="xs muted">新しい業者名を入れると業者マスタに追加されます。</span>
     <label class="field">種類<select id="sa-type"><option>見積書</option><option>報告書</option><option>写真</option></select></label>
@@ -699,7 +699,7 @@ function openSubAdd(){
 function openContact(){
   const t = room().tenancies.find(t => t.current);
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="contact" role="dialog" aria-modal="true" aria-label="立ち会いの連絡先"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">立ち会いの連絡先</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">立ち会いの連絡先</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <label class="field">連絡先（名前・電話・時間帯など）<input id="ct-v" value="${esc(t && t.contact || '')}" placeholder="例：入居者に直接（平日18時以降）"></label>
     <button class="btn" type="submit">保存する</button></form></div>`;
 }
@@ -713,7 +713,7 @@ function vProperty(){
     if (!kinds.includes(S.unitKind)) S.unitKind = kinds[0];
     const list = p.rooms.filter(r => r.kind === S.unitKind);
     const floors = [...new Set(list.map(r => r.no.slice(0, r.no.length-2)))].sort((a,b)=>b-a);
-    body = `<div class="grid3" style="gap:8px">${[['docs','図','建物マスタ・図面','契約書・図面'],['insp','点','点検・清掃報告','消防点検など'],['vendors','業','依頼先（業者）','誰に何を頼んでいるか']].map(([v,ic,t,sub]) => `<button class="card" data-act="ptab" data-v="${v}" style="text-align:left;color:inherit;padding:10px;gap:4px"><span class="ico ${v==='insp'?'c-teal':v==='vendors'?'c-gray':'c-acc'}">${ic}</span><span style="font-weight:700;font-size:13.5px">${t}</span><span class="xs muted">${sub}</span></button>`).join('')}</div>
+    body = `<section class="card" style="gap:0;padding:4px 14px">${[['docs','図','建物マスタ・図面','契約書・図面・物件写真'],['insp','点','点検・清掃報告','消防点検・清掃などの報告書'],['vendors','業','依頼先（業者）','誰に何を頼んでいるか']].map(([v,ic,t,sub]) => `<button class="row" data-act="ptab" data-v="${v}"><span class="ico ${v==='insp'?'c-teal':v==='vendors'?'c-gray':'c-acc'}">${ic}</span><span class="grow"><span class="t">${t}</span><span class="s">${sub}</span></span>${I.chev}</button>`).join('')}</section>
       <div class="chips">${kinds.map(k => `<button class="pill" data-act="ukind" data-v="${esc(k)}" aria-pressed="${S.unitKind===k}">${esc(k)} ${p.rooms.filter(r=>r.kind===k).length}</button>`).join('')}</div>
       <div class="chips xs muted" style="gap:12px"><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--ok);display:block"></i>入居中</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--warn);display:block"></i>更新・満了が近い</span><span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:var(--muted);display:block"></i>未保管あり</span></div>
       ${floors.map(f => `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">${f}階</span><div class="grid3">${list.filter(r=>r.no.slice(0,r.no.length-2)===f).map(r => { const fl = roomFlags(r);
@@ -724,17 +724,17 @@ function vProperty(){
   } else if (S.ptab === 'common'){
     const pw = works.filter(w => w.propId === p.id && w.target.type === 'common');
     body = `<section class="card"><h3>中長期案件の進み具合</h3><div class="grid3" style="text-align:center">
-        ${[['構想・検討',w=>w.stage<=1,'c-gray'],['見積・承認待ち',w=>w.stage===2,'c-warn'],['発注〜施工',w=>w.stage===3||w.stage===4,'c-acc']].map(([l,fn,c]) => `<span class="chip ${c}" style="flex-direction:column;padding:8px 4px;font-weight:500"><b style="font-size:20px">${pw.filter(w=>w.kind==='long'&&fn(w)).length}</b>${l}</span>`).join('')}</div></section>
+        ${[['構想・検討',w=>w.stage<=1,'c-gray'],['見積・承認待ち',w=>w.stage===2,'c-warn'],['発注〜施工',w=>w.stage===3||w.stage===4,'c-acc']].map(([l,fn,c]) => `<span class="chip ${c}" style="flex-direction:column;padding:8px 4px;font-weight:500"><b style="font-size:22px">${pw.filter(w=>w.kind==='long'&&fn(w)).length}</b>${l}</span>`).join('')}</div></section>
       <span class="label">部位ごとのカルテ</span>
       ${COMMON_PARTS.map(part => { const ws = pw.filter(w => w.target.part === part); const open = ws.filter(w=>!isDone(w));
-        return `<section class="card" style="gap:6px"><div class="between"><h3 style="font-size:15px">${esc(part)}</h3>${open.length?open.map(w=>`${kindChip(w)}`).join(''):'<span class="chip c-gray">進行中なし</span>'}</div>
+        return `<section class="card" style="gap:6px"><div class="between"><h3 style="font-size:17px">${esc(part)}</h3>${open.length?open.map(w=>`${kindChip(w)}`).join(''):'<span class="chip c-gray">進行中なし</span>'}</div>
           ${ws.map(w => `<button class="row" data-act="open-work" data-id="${w.id}"><span class="grow"><span class="t">${esc(w.title)}</span><span class="s">${esc(w.id)} ・ ${stageName(w)}</span></span>${stageChip(w)}${I.chev}</button>`).join('') || '<span class="xs muted">工事の記録はまだありません</span>'}
           ${canEdit()?`<button class="btn sm ghost" data-act="new-work" data-target="common" data-part="${esc(part)}" style="align-self:flex-start">＋ 工事を登録</button>`:''}</section>`; }).join('')}`;
   } else if (S.ptab === 'vendors'){
     const vs = VENDORS.filter(v => { const u = vendorUse(v, p.id); return u.contracts.length + u.insps.length + u.works.length; });
     body = `<span class="xs muted" style="padding:0 4px">この物件でお願いしている業者です。契約書・点検・工事の記録から自動でまとめています。</span>
       ${vs.map(v => { const u = vendorUse(v, p.id); return `<button class="card" data-act="open-vendor" data-id="${v.id}" style="text-align:left;color:inherit;gap:6px">
-        <span class="between"><span style="font-size:15px;font-weight:700">${esc(v.name)}</span>${I.chev}</span><span class="xs muted">${esc(v.kind)}</span>
+        <span class="between"><span style="font-size:17px;font-weight:700">${esc(v.name)}</span>${I.chev}</span><span class="xs muted">${esc(v.kind)}</span>
         <span class="chips">${u.contracts.length?`<span class="chip c-acc">契約 ${u.contracts.length}</span>`:''}${u.insps.length?`<span class="chip c-teal">点検・清掃 ${u.insps.length}</span>`:''}${u.works.length?`<span class="chip c-long">工事 ${u.works.length}</span>`:''}</span>
         <span class="xs">${esc([...u.contracts.map(c=>c.title.replace(/（.*）/,'')), ...u.insps.map(x=>x.name), ...u.works.slice(0,2).map(w=>w.title)].join('、'))}</span></button>`; }).join('') || '<p class="empty">まだ依頼先の記録はありません</p>'}
       <button class="btn ghost" data-act="nav" data-v="vendors">全物件の業者マスタを見る</button>`;
@@ -743,7 +743,7 @@ function vProperty(){
     body = `<span class="xs muted" style="padding:0 4px">この物件で行っている点検・清掃の項目です。消防設備点検は全物件に標準で入っています。物件に合わせて項目を追加してください。</span>
       ${canEdit()?'<button class="btn ghost" data-act="add-insp">＋ 項目を追加</button>':''}` + (xs.length ? `
       ${xs.map(x => { const d = daysTo(x.next); return `<button class="card" data-act="open-insp" data-id="${x.id}" style="text-align:left;color:inherit;gap:6px">
-        <span class="between"><span style="font-size:15px;font-weight:700">${esc(x.name)}${x.standard?' <span class="chip c-acc" style="font-size:10px;vertical-align:2px">標準</span>':''}</span>${!x.frequent && d >= 0 && d <= 30 ? `<span class="chip c-teal">${fmt(x.next).slice(5)} 予定</span>` : `<span class="chip c-gray">${esc(x.cycle)}</span>`}</span>
+        <span class="between"><span style="font-size:17px;font-weight:700">${esc(x.name)}${x.standard?' <span class="chip c-acc" style="font-size:12px;vertical-align:2px">標準</span>':''}</span>${!x.frequent && d >= 0 && d <= 30 ? `<span class="chip c-teal">${fmt(x.next).slice(5)} 予定</span>` : `<span class="chip c-gray">${esc(x.cycle)}</span>`}</span>
         <span class="xs muted">前回 ${x.last?fmt(x.last):'—'} ・ 次回 ${x.next?fmt(x.next):'未設定'} ・ 報告書 ${x.reports.length}件</span>
         <span class="xs muted">${esc(x.vendor)} ・ ${esc(x.contract)}</span></button>`; }).join('')}`
       : '<p class="empty">点検・清掃の項目はまだありません。</p>');
@@ -783,7 +783,7 @@ function vRoom(){
       const fl = roomFlags(r);
       const typesHave = new Set(t.docs.map(d => d.type));
       const show = DOC_TYPES.filter(x => x !== 'その他' && (typesHave.has(x) || REQUIRED.includes(x) || x==='更新・覚書' || (x==='駐車場使用契約書' && t.parking)));
-      body = `<section class="card"><div class="between"><div style="display:flex;flex-direction:column"><span class="xs muted">契約者（契約中）</span><span style="font-size:17px;font-weight:700">${esc(t.name)} 様</span></div>${fl.renew!=null?(fl.teiki?`<span class="chip c-warn">期間満了まで${fl.renew}日</span>`:`<span class="chip c-acc">${fmt(t.end)} 自動更新予定</span>`):'<span class="chip c-ok">契約中</span>'}</div>
+      body = `<section class="card"><div class="between"><div style="display:flex;flex-direction:column"><span class="xs muted">契約者（契約中）</span><span style="font-size:19px;font-weight:700">${esc(t.name)} 様</span></div>${fl.renew!=null?(fl.teiki?`<span class="chip c-warn">期間満了まで${fl.renew}日</span>`:`<span class="chip c-acc">${fmt(t.end)} 自動更新予定</span>`):'<span class="chip c-ok">契約中</span>'}</div>
           <div class="grid2"><span class="kv"><span>契約期間</span><span>${fmt(t.start)}〜${fmt(t.end)}</span></span><span class="kv"><span>契約の種類</span><span>${esc(t.ctype||'普通借家')}${t.ctype==='定期借家'?'（再契約型）':'（自動更新）'}</span></span><span class="kv"><span>${t.ctype==='定期借家'?'期間満了日':'更新日'}（お知らせ）</span><span>${fmt(t.end)}（90日前）</span></span><span class="kv"><span>賃料 / 共益費</span><span>${yen(t.rent)} / ${yen(t.kyoeki||0)}</span></span><span class="kv"><span>敷金</span><span>${yen(t.deposit||0)}</span></span><span class="kv"><span>保証会社</span><span>${esc(t.guarantor)}</span></span><span class="kv"><span>駐車場</span><span>${t.parking?esc(t.parking):'なし'}</span></span></div>
           ${t.updatedByAi?`<span class="chip c-teal" style="align-self:flex-start">${esc(t.updatedByAi)}</span>`:''}
           <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px"><span class="small" style="font-weight:700;display:flex;align-items:center;gap:6px">${I.lock}本人確認用（電話などで確認するとき）</span>
@@ -816,7 +816,7 @@ function vRoom(){
 function workCard(w){
   return `<button class="card" data-act="open-work" data-id="${w.id}" style="text-align:left;color:inherit;gap:6px;${!isDone(w)?'border-color:var(--accent)':''}">
     <span class="chips">${kindChip(w)}${stageChip(w)}<span class="xs muted" style="margin-left:auto">${fmt(w.date)}</span></span>
-    <span style="font-size:14.5px;font-weight:700">${esc(w.title)}</span>
+    <span style="font-size:16.5px;font-weight:700">${esc(w.title)}</span>
     <span class="xs muted">${esc(props.find(p=>p.id===w.propId).name)} ・ ${esc(targetLabel(w))}${w.vendor?` ・ ${esc(w.vendor)}`:''}${photoCount(w)?` ・ 写真 ${photoCount(w)}枚`:''}${w.cost?` ・ ${yen(w.cost)}`:''}</span></button>`;
 }
 function worksList(list){
@@ -905,7 +905,7 @@ function driveTree(){
 function vDrive(){
   return header({title:'Googleドライブ連携', kicker:'アプリ → ドライブの一方向同期'}) + `<main>
     <section class="card"><div class="between"><h3>最近の同期</h3><span class="xs muted">${syncLog.length}件</span></div>
-      ${syncLog.length ? syncLog.slice().reverse().slice(0,6).map(s => `<div class="row"><span class="ico ${s.status==='done'?'c-ok':s.status==='skip'?'c-gray':'c-warn'}">${s.status==='done'?'済':s.status==='skip'?'—':'…'}</span><span class="grow"><span class="t" style="font-size:13px">${esc(s.file)}</span><span class="s">${esc(s.path)}</span></span></div>`).join('')
+      ${syncLog.length ? syncLog.slice().reverse().slice(0,6).map(s => `<div class="row"><span class="ico ${s.status==='done'?'c-ok':s.status==='skip'?'c-gray':'c-warn'}">${s.status==='done'?'済':s.status==='skip'?'—':'…'}</span><span class="grow"><span class="t" style="font-size:15px">${esc(s.file)}</span><span class="s">${esc(s.path)}</span></span></div>`).join('')
         : '<p class="empty">書類や写真を追加すると、ここに同期の様子が表示されます。</p>'}
     </section>
     <section class="card"><h3>自動で作られるフォルダ構成</h3><div class="tree">${driveTree()}</div></section>
@@ -921,7 +921,7 @@ function vDrive(){
 function vMembers(){
   const admin = canEdit();
   const group = (role, title) => { const ms = members.filter(m => m.role === role); return `<section class="card" style="gap:0"><h3 style="padding-bottom:6px">${title} ${ms.length}名</h3>${ms.map(m => `<div class="row" style="flex-wrap:wrap"><span class="ico ${role==='admin'?'c-acc':role==='vendor'?'c-teal':'c-gray'}" style="border-radius:50%">${esc(m.name[0])}</span><span class="grow"><span class="t">${esc(m.name)}</span><span class="s">${esc(m.scope)}</span></span>
-      ${m.you ? '<span class="xs muted">オーナー権限</span>' : admin ? `<label class="sr" style="display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden">${esc(m.name)}の権限</span><select id="role-${m.id}" data-act="setrole" data-id="${m.id}" style="min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 6px;font-size:12.5px">${['admin','viewer','vendor'].map(r=>`<option value="${r}" ${m.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
+      ${m.you ? '<span class="xs muted">オーナー権限</span>' : admin ? `<label class="sr" style="display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden">${esc(m.name)}の権限</span><select id="role-${m.id}" data-act="setrole" data-id="${m.id}" style="min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 6px;font-size:14.5px">${['admin','viewer','vendor'].map(r=>`<option value="${r}" ${m.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
         <button class="iconbtn" data-act="ask-remove" data-id="${m.id}" aria-label="${esc(m.name)}をメンバーから外す" style="color:var(--bad)">✕</button>` : ''}
       ${S.confirmRemove===m.id ? `<div style="width:100%;display:flex;gap:8px;align-items:center;padding:8px 0;flex-wrap:wrap"><span class="small" style="flex:1;min-width:160px">外すと、アプリと共有ドライブの両方からすぐに権限がなくなります。</span><button class="btn sm danger" data-act="remove" data-id="${m.id}">外す</button><button class="btn sm ghost" data-act="cancel-remove">やめる</button></div>`:''}</div>`).join('') || '<p class="empty">いません</p>'}</section>`; };
   return header({title:'メンバーと権限', kicker:'共有ドライブ「物件管理」（Google Workspace）'}) + `<main>
@@ -1039,7 +1039,7 @@ function ocrCard(){
   if (!U.ocr) return '';
   if (U.ocr.status === 'reading') return `<div class="card" style="padding:12px;border:2px solid var(--teal)" role="status"><span class="small" style="font-weight:700;color:var(--teal)">AIが読み取り中…</span><span class="xs muted">${U.ctx==='id'?'氏名と生年月日':'契約者・契約期間・賃料・共益費・敷金'}を探しています</span></div>`;
   return `<div class="card" style="padding:12px;border:2px solid var(--teal);gap:8px"><div class="between"><span class="small" style="font-weight:700;color:var(--teal)">AIが読み取った内容</span><span class="chip c-warn">確認してください</span></div>
-    ${U.ocr.fields.map(([k,l,type,v]) => `<label class="field" style="font-size:12px">${l}${U.ocr.unsure.includes(k)?' <span class="chip c-warn" style="font-weight:700">読み取りに自信なし</span>':''}<input id="ocr-${k}" data-ocr="${k}" type="${type}" value="${esc(v)}" style="${U.ocr.unsure.includes(k)?'border-color:var(--warn)':''}"></label>`).join('')}
+    ${U.ocr.fields.map(([k,l,type,v]) => `<label class="field" style="font-size:14px">${l}${U.ocr.unsure.includes(k)?' <span class="chip c-warn" style="font-weight:700">読み取りに自信なし</span>':''}<input id="ocr-${k}" data-ocr="${k}" type="${type}" value="${esc(v)}" style="${U.ocr.unsure.includes(k)?'border-color:var(--warn)':''}"></label>`).join('')}
     ${U.ctx==='id' ? (() => { const b = (U.ocr.fields.find(f=>f[0]==='birth')||[])[3]; return b ? `<span class="small">入居者欄の表示：<b>${esc(birthLine(b))}</b></span>` : ''; })() : '<span class="xs muted">確定すると部屋カルテの契約情報が更新され、満了日の90日前・60日前にお知らせが届きます。</span>'}
     <span class="xs muted">デモでは読み取りを模擬しています（製品版ではAIが書類の文字を読み取ります）。</span></div>`;
 }
@@ -1063,7 +1063,7 @@ function drawUpload(){
   const imgs = U.files.filter(f=>f.kind==='img').length;
   const title = U.ctx === 'insp' ? '点検・清掃の報告書を保管' : U.ctx === 'work' ? '写真を報告' : U.ctx === 'id' ? '本人確認書類を追加' : '契約書類を追加';
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${title}"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">${title}</h2><button class="iconbtn" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">${title}</h2><button class="iconbtn" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <div class="src">
       <label>${I.cam}カメラで撮影<input id="f-cam" type="file" accept="image/*" capture="environment" multiple data-file></label>
       <label>${I.img}写真から選ぶ<input id="f-img" type="file" accept="image/*" multiple data-file></label>
@@ -1145,9 +1145,9 @@ function openAddInsp(pick){
   const p = prop(); const have = new Set(inspections.filter(x => x.propId === p.id).map(x => x.name));
   const c = INSP_CATALOG.find(c => c.name === pick);
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="addinsp" role="dialog" aria-modal="true" aria-label="点検・清掃の項目を追加"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">項目を追加</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">項目を追加</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <div class="field">候補から選ぶ<span class="xs muted" style="font-weight:400">「法定」は法律で点検や報告が決められているものです（建物の規模・設備によります）。</span>
-      <div class="chips">${INSP_CATALOG.filter(c => !have.has(c.name)).map(c => `<button type="button" class="pill" data-act="pick-insp" data-v="${esc(c.name)}" aria-pressed="${pick===c.name}">${esc(c.name)}${c.legal?' <span class="chip c-acc" style="font-size:9.5px;padding:0 5px">法定</span>':''}</button>`).join('')}</div></div>
+      <div class="chips">${INSP_CATALOG.filter(c => !have.has(c.name)).map(c => `<button type="button" class="pill" data-act="pick-insp" data-v="${esc(c.name)}" aria-pressed="${pick===c.name}">${esc(c.name)}${c.legal?' <span class="chip c-acc" style="font-size:12px;padding:0 5px">法定</span>':''}</button>`).join('')}</div></div>
     <label class="field">項目名（候補にないものは自由に入力）<input id="ai-name" required value="${esc(pick||'')}" placeholder="例：ゴミ置場清掃"></label>
     ${c?`<span class="xs muted">${esc(c.detail)}</span>`:''}
     <div class="grid2"><label class="field">周期<select id="ai-cycle">${CYCLES.map(x=>`<option ${c&&c.cycle===x?'selected':''}>${x}</option>`).join('')}${c&&!CYCLES.includes(c.cycle)?`<option selected>${esc(c.cycle)}</option>`:''}</select></label>
@@ -1159,7 +1159,7 @@ function openAddInsp(pick){
 function openNewWork(target, kind, part){
   const r = target === 'room' ? room() : null;
   $layer.innerHTML = `<div class="sheet-bg" data-act="sheet-bg"><form class="sheet" id="newwork" role="dialog" aria-modal="true" aria-label="工事を登録"><div class="grab"></div>
-    <div class="between"><h2 style="margin:0;font-size:17px">工事を登録</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
+    <div class="between"><h2 style="margin:0;font-size:19px">工事を登録</h2><button class="iconbtn" type="button" data-act="close-sheet" aria-label="閉じる">✕</button></div>
     <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="small" style="font-weight:700;padding:0 0 8px">種類</legend>
       <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="nw-kind" value="spot" ${kind!=='long'?'checked':''} style="width:20px;height:20px;flex:none"><span><b>スポット工事</b><br><span class="xs muted">すぐ発注する簡易作業。依頼→施工→完了</span></span></label>
       <label class="card" style="flex-direction:row;gap:12px;cursor:pointer"><input type="radio" name="nw-kind" value="long" ${kind==='long'?'checked':''} style="width:20px;height:20px;flex:none"><span><b>中長期案件</b><br><span class="xs muted">構想・検討から段階を追って進める工事</span></span></label></fieldset>
