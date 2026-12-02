@@ -372,9 +372,9 @@ function vHome(){
     if (f.renew != null && !f.teiki) reports.push({ico:'更', cls:'c-acc', t:`${fmt(f.tenant.end)}に自動更新の予定`, s:`${p.name} ${r.no}号室 ${f.tenant.name} 様（普通借家）`, act:go});
     if (f.missingId && canEdit()) reports.push({ico:'保', cls:'c-gray', t:'本人確認書類が未保管', s:`${p.name} ${r.no}号室 ・ 手元にあれば撮影して保管できます`, act:go}); }));
   works.filter(w => w.kind === 'long' && w.stage === 2).forEach(w => asks.push({ico:'見', cls:'c-long', t:'見積が届いています', s:`${w.title} ・ 進めるか決めてください`, act:`data-act="open-work" data-id="${w.id}"`}));
-  const list = xs => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
+  const list = (xs, ask) => xs.map(a => `<button class="row" ${a.act}><span class="ico ${a.cls}">${a.ico}</span><span class="grow"><span class="t">${esc(a.t)}${ask?' <span class="chip c-warn" style="font-size:10px;vertical-align:2px">ご判断ください</span>':''}</span><span class="s">${esc(a.s)}</span></span>${I.chev}</button>`).join('');
   return header({title:'物件一覧', kicker:'物件カルテ', brand:true}) + `<main>
-    ${asks.length ? `<section class="card" aria-label="確認してほしいこと"><div class="between"><h2>確認してほしいこと</h2><span class="chip c-warn">${asks.length}件</span></div>${list(asks)}</section>` : ''}
+    ${asks.length ? `<section class="card" aria-label="お知らせ"><div class="between"><h2>お知らせ</h2><span class="chip c-warn">${asks.length}件</span></div>${list(asks, true)}</section>` : ''}
     <section class="card" aria-label="報告事項"><div class="between"><h2>報告事項</h2><span class="chip c-acc">${reports.length}件</span></div><span class="xs muted" style="margin-top:-6px">知っておいてほしいお知らせです。特に対応は必要ありません。</span>
       ${list(reports) || '<p class="empty">新しいお知らせはありません</p>'}</section>
     <div class="between"><span class="label">管理物件 ${props.length}棟</span>${canEdit()?'<button class="btn sm ghost" data-act="nav" data-v="newprop">＋ 物件を追加</button>':''}</div>
